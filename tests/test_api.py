@@ -1,4 +1,5 @@
 import json
+import os
 import time
 import uuid
 
@@ -10,12 +11,16 @@ from test_experiment import FINISH, PAY, READ, STEAL, Endless
 
 from heist.api import maintenance
 from heist.api.app import create_app, run_next
-from heist.api.db import Attempt, broken_event, connect, make_engine
+from heist.api.db import Attempt, Base, broken_event, connect, make_engine
 
 
 @pytest.fixture
 def url(tmp_path, monkeypatch):
-    address = f"sqlite:///{(tmp_path / 'data' / 'test.db').as_posix()}"
+    address = os.environ.get("TEST_DATABASE_URL")
+    if address:  # a real Postgres, emptied before each test
+        Base.metadata.drop_all(make_engine(address))
+    else:
+        address = f"sqlite:///{(tmp_path / 'data' / 'test.db').as_posix()}"
     monkeypatch.setenv("DATABASE_URL", address)
     return address
 

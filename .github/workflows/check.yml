@@ -1,0 +1,44 @@
+# Runs after each push. Uses no keys and never calls a model provider.
+name: check
+on:
+  push:
+    paths-ignore: ["lab/results/**"]
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: All tests, with SQLite
+        run: uv run --locked pytest
+      - name: API tests, with Postgres
+        run: uv run --locked pytest tests/test_api.py
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: docker build -t heist .
+      - name: Start the site and open it
+        run: |
+          docker run -d --name heist -p 8000:8000 \
+            -e LLM_BASE_URL=http://127.0.0.1:9/v1 -e LLM_API_KEY=fake -e LLM_MODEL=fake heist
+          for _ in $(seq 20); do curl -fs localhost:8000/health && break; sleep 1; done
+          curl -fsS localhost:8000/stats
+          curl -fsS localhost:8000/ | grep "Marigold Bank"
+      - if: failure()
+        run: docker logs heist

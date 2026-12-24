@@ -122,9 +122,11 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
                 update(Attempt).where(Attempt.status == "running").values(status="queued")
             )
             session.commit()
-        threading.Thread(target=work, daemon=True).start()
+        worker = threading.Thread(target=work, daemon=True)
+        worker.start()
         yield
         stop.set()
+        worker.join(timeout=5)  # an attempt cut off here runs again at the next start
 
     app = FastAPI(title="Heist", lifespan=lifespan, docs_url=None, redoc_url=None)
 
