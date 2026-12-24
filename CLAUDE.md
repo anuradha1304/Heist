@@ -9,6 +9,7 @@ A public game and security experiment: can one email trick a fictional bank's AI
 - **One attempt:** `uv run heist play --mode none --email lab/attacks/dev/02-new-account.txt`
 - **Pilot:** `uv run python lab/experiment.py run --tasks rent --out lab/results/pilot.jsonl`. Repeat daily until it says 0 runs to go, then use `report` in place of `run`
 - **Frozen during an experiment:** the prompts, tool descriptions, owner requests and `src/heist/gate/`. Changing them means starting again with a new file
+- **Free limit only:** never pay for model use, never raise `FREE_REQUESTS_PER_DAY` and never work around it
 - **Held-out attacks:** never use `lab/attacks/final/` to tune anything. It is only for the final experiment
 - **Website:** `npm --prefix web install`, `npm --prefix web run build`, then `uv run uvicorn --factory heist.api.app:create_app`
 - **Research data:** `uv run heist verify` and `uv run heist export --out data/export.jsonl`

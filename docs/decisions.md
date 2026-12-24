@@ -36,3 +36,4 @@ One line for each real choice: what we chose and why.
 - **Five owner requests, including one `handles` can't do.** Leaving out `bill` would flatter our own design. (5)
 - **Level 5 is `handles` with a busy inbox**, the hardest one to attack.
 - **The pilot's prompts and gate were frozen** once two real runs of the new requests worked. (12)
+- **The model client refuses to send more than 100 requests in any 24 hours**, across every Heist program on the computer. The project must stay inside the free plan. (10)

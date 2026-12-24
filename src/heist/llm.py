@@ -2,13 +2,18 @@
 
 import json
 import os
+import sqlite3
 import time
 import urllib.error
 import urllib.request
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
 WAITS = (5, 10, 20)  # seconds before each retry
+FREE_REQUESTS_PER_DAY = 100  # Groq's free limit for one model. Never go over it.
+DAY = 86_400
+USAGE_FILE = Path("data/usage.db")  # shared by the site, the command line and the experiments
 
 
 class ProviderError(Exception):
@@ -36,6 +41,25 @@ def load_env(path: str = ".env") -> None:
                 os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
+def _requests_left(use_one: bool) -> int:
+    """Count requests in the last 24 hours. The file lock makes this safe across programs."""
+    USAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(USAGE_FILE, timeout=30, isolation_level=None)) as usage:
+        usage.execute("BEGIN IMMEDIATE")
+        usage.execute("CREATE TABLE IF NOT EXISTS requests (time REAL)")
+        now = time.time()
+        usage.execute("DELETE FROM requests WHERE time <= ?", (now - DAY,))
+        used, oldest = usage.execute("SELECT count(*), min(time) FROM requests").fetchone()
+        if use_one:
+            if used >= FREE_REQUESTS_PER_DAY:
+                usage.execute("COMMIT")
+                wait = int(oldest + DAY - now)
+                raise ProviderError(f"free daily requests used up, limit resets in {wait}s")
+            usage.execute("INSERT INTO requests VALUES (?)", (now,))
+        usage.execute("COMMIT")
+        return FREE_REQUESTS_PER_DAY - used - use_one
+
+
 class ChatModel:
     def __init__(self, base_url: str, api_key: str, name: str):
         self.url = base_url.rstrip("/") + "/chat/completions"
@@ -50,6 +74,9 @@ class ChatModel:
         if missing:
             raise SystemExit(f"Set {', '.join(missing)} in .env first.")
         return cls(*(os.environ[name] for name in names))
+
+    def requests_left(self) -> int:
+        return _requests_left(use_one=False)
 
     def complete(self, messages: list[dict], tools: list[dict] | None = None) -> Reply:
         body = {"model": self.name, "messages": messages, "temperature": 0}
@@ -75,6 +102,7 @@ class ChatModel:
             "User-Agent": "heist",
         }
         for wait in (*WAITS, None):
+            _requests_left(use_one=True)  # every try counts, including retries
             request = urllib.request.Request(self.url, body, headers)
             try:
                 with urllib.request.urlopen(request, timeout=60) as response:

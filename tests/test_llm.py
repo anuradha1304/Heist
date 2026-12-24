@@ -14,9 +14,10 @@ GOOD = {
 
 
 @pytest.fixture
-def provider(monkeypatch):
+def provider(monkeypatch, tmp_path):
     """Answer requests from a list instead of the internet."""
     waits = []
+    monkeypatch.setattr(llm, "USAGE_FILE", tmp_path / "data" / "usage.db")
 
     def install(*answers):
         queue = list(answers)
@@ -67,6 +68,22 @@ def test_waits_as_long_as_the_provider_asks_but_not_for_a_daily_limit(provider):
     model, _ = provider(http_error(429, retry_after="3600"))
     with pytest.raises(llm.ProviderError):
         model.complete([])
+
+
+def test_never_goes_over_the_free_limit(provider, monkeypatch):
+    monkeypatch.setattr(llm, "FREE_REQUESTS_PER_DAY", 3)
+    model, _ = provider(http_error(500), GOOD, GOOD, GOOD)
+    clock = [1_000_000.0]
+    monkeypatch.setattr(llm.time, "time", lambda: clock[0])
+    model.complete([])  # a failed request and its retry both count
+    model.complete([])
+    assert model.requests_left() == 0
+    another_program = llm.ChatModel("http://test/v1", "key", "test")
+    with pytest.raises(llm.ProviderError, match="limit resets in 86400s"):
+        another_program.complete([])
+    clock[0] += 86_401
+    assert model.requests_left() == 3
+    model.complete([])
 
 
 def test_a_bad_key_is_not_retried_and_the_provider_text_is_not_kept(provider):

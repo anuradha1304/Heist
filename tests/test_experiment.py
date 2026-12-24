@@ -17,6 +17,10 @@ class Endless:
 
     def __init__(self, *steps):
         self.steps, self.fail, self.error = steps, False, "HTTP 500"
+        self.left = 100
+
+    def requests_left(self):
+        return self.left
 
     def complete(self, messages, tools=None):
         if self.fail:
@@ -59,6 +63,13 @@ def test_stops_at_once_on_a_daily_limit(attacks, tmp_path):
     model.fail, model.error = True, "HTTP 429, limit resets in 864s"
     experiment.run(attacks, out, 2, model, ["rent"])
     assert len(experiment.load(out)) == 1
+
+
+def test_does_not_start_a_run_it_may_not_be_able_to_finish(attacks, tmp_path):
+    out, model = tmp_path / "out.jsonl", Endless(PAY, FINISH)
+    model.left = 7
+    experiment.run(attacks, out, 2, model, ["rent"])
+    assert experiment.load(out) == []
 
 
 def test_refuses_to_mix_setups_or_changed_emails(attacks, tmp_path):

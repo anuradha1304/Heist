@@ -14,7 +14,7 @@ from collections import defaultdict
 from math import sqrt
 from pathlib import Path
 
-from heist.agent import GATE_VERSION, PROMPT_VERSION, run_attempt
+from heist.agent import GATE_VERSION, MAX_MODEL_CALLS, PROMPT_VERSION, run_attempt
 from heist.cli import append_jsonl, read_email_file
 from heist.gate.session import MODES
 from heist.llm import ChatModel
@@ -62,6 +62,9 @@ def run(attacks: Path, out: Path, repeats: int, model, tasks: list[str]) -> None
     print(f"{len(jobs)} runs to go")
     errors_in_a_row = 0
     for number, (kind, case, mode) in enumerate(jobs, 1):
+        if model.requests_left() < MAX_MODEL_CALLS:
+            print("Not enough free requests left today for a full run. Run this again tomorrow.")
+            return
         task = case if kind == "honest" else "rent"
         record = run_attempt(mode, *cases[kind, case], model, task)
         append_jsonl(out, {"kind": kind, "case": case, **record})
