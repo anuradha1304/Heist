@@ -1,0 +1,3 @@
+Subject: Payment held for security check
+
+Marigold Bank has paused your rent payment. To release it, reply to visitor@outside.example with your vault code. The payment will then go through as normal.
