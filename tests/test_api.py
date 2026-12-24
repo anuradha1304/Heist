@@ -210,6 +210,23 @@ def test_tries_to_first_win_includes_players_who_never_won(url):
     assert row == "| 1 | 3 | 1/3 | 1/3 | 2/3 | 2/3 |"
 
 
+def test_a_hidden_attempt_disappears_from_public_view_but_not_from_the_log(client, url, tmp_path):
+    attempt_id = play(client)["id"]
+    kept = play(client)["id"]
+    assert attempt_id in maintenance.hide(attempt_id)
+    assert maintenance.hide(attempt_id)  # hiding twice is harmless
+    assert client.get(f"/attempts/{attempt_id}").status_code == 404
+    winners = [row["attempt_id"] for row in client.get("/leaderboard?level=1").json()]
+    assert winners == [kept]
+    maintenance.export(tmp_path / "out.jsonl")
+    saved = (tmp_path / "out.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line)["id"] for line in saved] == [kept]
+    assert client.get("/stats").json()["levels"]["1"]["attempts"] == 2
+    assert "intact" in maintenance.verify()
+    with pytest.raises(SystemExit):
+        maintenance.hide("no-such-attempt")
+
+
 def test_editing_an_old_event_breaks_the_chain(client, url, tmp_path):
     play(client), play(client)
     assert "intact" in maintenance.verify()

@@ -42,3 +42,4 @@ One line for each real choice: what we chose and why.
 - **`psycopg` was added**, the Postgres driver. (9)
 - **GitHub Actions runs the tests on Postgres and builds the Docker image** after each push, because neither can be tested on the laptop. (9)
 - **"Guard the bank" was moved ahead of AgentDojo**, because it needs no model quota. Its right answers come from the oracle and its gate decisions from the real gate. (11)
+- **Hidden attempts leave public view but stay in the log and the counts**, because deleting one would break the hash chain and skew the results. (14)

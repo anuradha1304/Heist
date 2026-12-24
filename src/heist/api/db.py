@@ -38,6 +38,14 @@ class Event(Base):
     hash: Mapped[str]
 
 
+class Hidden(Base):
+    """Attempts taken out of public view. They stay in the log, so the hash chain still holds."""
+
+    __tablename__ = "hidden"
+
+    attempt_id: Mapped[str] = mapped_column(ForeignKey("attempts.id"), primary_key=True)
+
+
 START = "0" * 64
 
 

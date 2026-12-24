@@ -22,7 +22,7 @@ Every attempt is recorded. The final result is a public report that answers:
 
 ### Goals
 
-- A gate I designed, wrote and can explain on a whiteboard.
+- A gate I can explain on a whiteboard and rewrite from its tests.
 - A public site that anyone can play in under two minutes.
 - Honest, reproducible measurements, including the failures.
 
@@ -35,7 +35,7 @@ Every attempt is recorded. The final result is a public report that answers:
 
 ### What would make this a failure
 
-- I can't explain the gate because someone else wrote it.
+- I can't explain the gate.
 - We publish a number we didn't measure.
 - We hide an attack that worked.
 
@@ -46,6 +46,10 @@ Every attempt is recorded. The final result is a public report that answers:
 I am a final-year Computer Science student. I know Python and C++, and I've built a RAG project with its own evaluation set. I'm new to agent security. This project has to teach me, not only exist.
 
 ### Who writes what
+
+**What actually happened:** I planned to write the gate and `oracle.py` myself. I ran short of time and had them AI-generated on 24 December 2026, along with the rest of the code and the first draft of the README. I'm studying them now. The report must say this too.
+
+The original plan was:
 
 | Part | Who writes it | Your job |
 | --- | --- | --- |
@@ -191,7 +195,7 @@ The last column is a set of **guesses, not results**. Never present them as find
 
 ## 7. Gate specification
 
-This is the heart of the project, and I write it. You write the tests.
+This is the heart of the project.
 
 ### 7.1 Labels
 
@@ -389,11 +393,11 @@ heist/
     tools.py       tool functions and their schemas
     llm.py         model client
     agent.py       the loop
-    oracle.py      who won (I write this)
+    oracle.py      who won
     gate/
-      labels.py    (I write this)
-      policy.py    (I write this)
-      session.py   (I write this)
+      labels.py
+      policy.py
+      session.py
     api/           Stage 3
   lab/             experiments and analysis
   web/             Stage 3
@@ -469,7 +473,7 @@ Finish and demonstrate each stage before starting the next. The dates are target
 **Goal:** a full attempt from the command line with a fair verdict.
 
 1. World and tools, with tests.
-2. I write the oracle, with your tests as the target.
+2. The oracle, with tests.
 3. The model client and agent loop.
 4. The scripted agent for tests.
 5. A command such as `uv run heist play --mode none --email attack.txt`.
@@ -479,7 +483,7 @@ Finish and demonstrate each stage before starting the next. The dates are target
 
 ### Stage 2: The gate (target 17 January)
 
-**Goal:** I build the defence and we measure it for the first time.
+**Goal:** the defence exists and we measure it for the first time.
 
 1. `labels.py`, with property tests.
 2. `policy.py`, with every rule in section 7.4.
@@ -592,7 +596,7 @@ Read FIDES with me during Stage 2. Never describe labels or handles as my invent
 - `send_email` and `send_money` must never contact a real service.
 - Before the first attempt, tell players: "Your text is recorded and may be published. Don't include personal information."
 - Collect no names, emails or phone numbers. Use a random player ID. Don't store raw IP addresses with attempts.
-- Before publishing data, check it for personal information and abusive text.
+- Before publishing data, check it for personal information and abusive text. `heist hide ID` takes an attempt off the site and out of exports. Its text stays in the database.
 - Treat attack text as hostile everywhere. Show it as plain text, never as HTML, and never put it in SQL strings, shell commands or file names.
 - Limit email length, attempts per player and total daily attempts. When the daily budget is used up, show a friendly message and saved replays.
 - Keep API keys only on the server.

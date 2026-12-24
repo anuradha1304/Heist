@@ -63,6 +63,8 @@ def main() -> None:
     play.add_argument("--save", type=Path, default=Path("data/attempts.jsonl"))
     commands.add_parser("verify", help="check that no saved event was changed")
     commands.add_parser("tries", help="how many tries players needed to win")
+    hide = commands.add_parser("hide", help="take an abusive or personal attempt off the site")
+    hide.add_argument("id", help="the part after #attempt= in the replay's address")
     export = commands.add_parser("export", help="save every finished public attempt as JSON Lines")
     export.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -72,6 +74,8 @@ def main() -> None:
 
         if args.command == "export":
             print(maintenance.export(args.out))
+        elif args.command == "hide":
+            print(maintenance.hide(args.id))
         else:
             print(maintenance.verify() if args.command == "verify" else maintenance.tries())
         return

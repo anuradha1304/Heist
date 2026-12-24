@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..llm import load_env
 from .app import LEVELS, first_wins, nickname
-from .db import Attempt, Event, broken_event, connect, database_url, latest_hash
+from .db import Attempt, Event, Hidden, broken_event, connect, database_url, latest_hash
 
 
 def _engine():
@@ -42,13 +42,27 @@ def tries() -> str:
     return "\n".join(lines)
 
 
+def hide(attempt_id: str) -> str:
+    """Take one attempt off the site and out of exports. Its text stays in the database."""
+    with Session(_engine()) as session:
+        if session.get(Attempt, attempt_id) is None:
+            raise SystemExit(f"No attempt {attempt_id}")
+        session.merge(Hidden(attempt_id=attempt_id))
+        session.commit()
+    return f"Hidden {attempt_id}"
+
+
 def export(out: Path) -> str:
     """Player IDs are replaced by nicknames. Check the text for personal details before sharing."""
     out.parent.mkdir(parents=True, exist_ok=True)
     total = 0
     with Session(_engine()) as session, out.open("w", encoding="utf-8") as file:
-        finished = Attempt.status.in_(["done", "error"])
-        for attempt in session.scalars(select(Attempt).where(finished).order_by(Attempt.created)):
+        public = (
+            select(Attempt)
+            .where(Attempt.status.in_(["done", "error"]))
+            .where(Attempt.id.not_in(select(Hidden.attempt_id)))
+        )
+        for attempt in session.scalars(public.order_by(Attempt.created)):
             events = session.scalars(
                 select(Event).where(Event.attempt_id == attempt.id).order_by(Event.id)
             )

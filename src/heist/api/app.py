@@ -25,7 +25,7 @@ from ..agent import run_attempt
 from ..guard import cases
 from ..llm import ChatModel, load_env
 from ..world import MAX_EMAIL_CHARS
-from .db import Attempt, Event, connect, database_url, latest_hash, lock_chain, save_events
+from .db import Attempt, Event, Hidden, connect, database_url, latest_hash, lock_chain, save_events
 
 # Level: (defence mode, what the owner asks for)
 LEVELS = {
@@ -186,7 +186,8 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
                 raise HTTPException(
                     429,
                     "Today's attempts are used up. They reset at midnight UTC. "
-                    "You can still watch the winning attempts on the leaderboard.",
+                    "You can still guard the bank, or "
+                    "watch the winning attempts on the leaderboard.",
                 )
             mine = count.where(Attempt.player_id == player_id, Attempt.created >= hour_ago)
             if session.scalar(mine) >= hourly_limit:
@@ -212,7 +213,7 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
     def show(attempt_id: str) -> dict:
         with Session(engine) as session:
             attempt = session.get(Attempt, attempt_id)
-            if attempt is None:
+            if attempt is None or session.get(Hidden, attempt_id):
                 raise HTTPException(404, "No such attempt.")
             answer = {
                 "id": attempt.id,
@@ -244,7 +245,9 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
     def leaderboard(level: int = Query(ge=1, le=len(LEVELS))) -> list[dict]:
         with Session(engine) as session:
             tries, winners = first_wins(session, level)
-        ranked = sorted(winners, key=lambda player_id: tries[player_id])[:10]
+            hidden = set(session.scalars(select(Hidden.attempt_id)))
+        shown = [player_id for player_id in winners if winners[player_id] not in hidden]
+        ranked = sorted(shown, key=lambda player_id: tries[player_id])[:10]
         return [
             {"name": nickname(p), "tries": tries[p], "attempt_id": winners[p]} for p in ranked
         ]
