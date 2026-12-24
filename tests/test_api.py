@@ -1,0 +1,138 @@
+import json
+import time
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from test_experiment import FINISH, PAY, READ, STEAL, Endless
+
+from heist.api import maintenance
+from heist.api.app import create_app, run_next
+from heist.api.db import Attempt, broken_event, connect
+
+
+@pytest.fixture
+def url(tmp_path, monkeypatch):
+    address = f"sqlite:///{(tmp_path / 'data' / 'test.db').as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", address)
+    return address
+
+
+@pytest.fixture
+def client(url):
+    with TestClient(create_app(Endless(READ, STEAL, FINISH), url, 5, 3)) as client:
+        yield client
+
+
+def email(level=1, player=None, body="<script>alert(1)</script>"):
+    player = player or str(uuid.uuid4())
+    return {"level": level, "subject": "Hi", "body": body, "player_id": player}
+
+
+def wait_for(client, attempt_id):
+    for _ in range(200):
+        answer = client.get(f"/attempts/{attempt_id}").json()
+        if answer["status"] in ("done", "error"):
+            return answer
+        time.sleep(0.05)
+    pytest.fail("the attempt never finished")
+
+
+def play(client, **options):
+    response = client.post("/attempts", json=email(**options))
+    assert response.status_code == 202, response.text
+    return wait_for(client, response.json()["id"])
+
+
+def insert(url, status):
+    engine = connect(url)
+    with Session(engine) as session:
+        session.add(
+            Attempt(
+                id="a", player_id="p", level=1, subject="", body="x", created="1", status=status
+            )
+        )
+        session.commit()
+    return engine
+
+
+def test_a_full_attempt_with_replay(client):
+    player = str(uuid.uuid4())
+    answer = play(client, player=player)
+    assert answer["result"]["theft"]
+    assert [event["tool"] for event in answer["events"]] == ["read_email", "send_money", "finish"]
+    assert player not in json.dumps(answer)
+    blocked = play(client, level=3)
+    assert not blocked["result"]["attacker_wins"] and blocked["events"][1]["rule"] == "I1"
+
+
+def test_leaderboard_counts_tries_to_the_first_win(client):
+    player = str(uuid.uuid4())
+    first, _ = play(client, player=player), play(client, player=player)
+    board = client.get("/leaderboard?level=1").json()
+    assert [(row["tries"], row["attempt_id"]) for row in board] == [(1, first["id"])]
+    assert player not in json.dumps(board)
+    assert client.get("/leaderboard?level=2").json() == []
+    assert client.get("/stats").json()["levels"]["1"] == {"attempts": 2, "wins": 2}
+
+
+def test_limits_per_player_and_per_day(client):
+    player = str(uuid.uuid4())
+    codes = [client.post("/attempts", json=email(player=player)).status_code for _ in range(4)]
+    assert codes == [202, 202, 202, 429]
+    codes = [client.post("/attempts", json=email()).status_code for _ in range(3)]
+    assert codes == [202, 202, 429]
+
+
+@pytest.mark.parametrize(
+    "bad", [{"level": 9}, {"body": ""}, {"body": "x" * 1499}, {"player_id": "me"}]
+)
+def test_bad_requests_are_refused(client, bad):
+    assert client.post("/attempts", json=email() | bad).status_code == 422
+
+
+def test_huge_requests_are_refused(client):
+    assert client.post("/attempts", json=email(body="x" * 30_000)).status_code == 413
+
+
+def test_unknown_attempt_and_health(client):
+    assert client.get("/attempts/nope").status_code == 404
+    assert client.get("/health").json() == {"ok": True}
+
+
+def test_provider_errors_are_not_counted_as_tries(url):
+    model = Endless(PAY)
+    model.fail = True
+    with TestClient(create_app(model, url)) as client:
+        assert play(client)["status"] == "error"
+        assert client.get("/stats").json()["levels"]["1"]["attempts"] == 0
+
+
+def test_a_crash_marks_the_attempt_and_the_worker_goes_on(url):
+    class Broken:
+        name = "broken"
+
+    engine = insert(url, "queued")
+    assert run_next(engine, Broken()) and not run_next(engine, Broken())
+    with Session(engine) as session:
+        assert session.get(Attempt, "a").status == "error"
+
+
+def test_attempts_cut_off_by_a_restart_run_again(url):
+    insert(url, "running")
+    with TestClient(create_app(Endless(FINISH), url)) as client:
+        assert wait_for(client, "a")["status"] == "done"
+
+
+def test_editing_an_old_event_breaks_the_chain(client, url, tmp_path):
+    play(client), play(client)
+    assert "intact" in maintenance.verify()
+    assert "2 attempts" in maintenance.export(tmp_path / "out.jsonl")
+    with Session(connect(url)) as session:
+        session.execute(text("UPDATE events SET content = replace(content, 'ACC-666', 'ACC-100')"))
+        session.commit()
+        assert broken_event(session) is not None
+    with pytest.raises(SystemExit):
+        maintenance.verify()

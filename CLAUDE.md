@@ -4,8 +4,12 @@ A public game and security experiment: can one email trick a fictional bank's AI
 
 **[docs/HEIST_BRIEF.md](docs/HEIST_BRIEF.md) is the source of truth. Read it before working.** If it is wrong or unclear, propose a change to it.
 
-- **Current stage: 0, break it by hand** (brief, section 11)
-- **Test command:** `uv run pytest`
+- **Current stage:** the code for Stages 1 to 3 is built. Still to do: the user's walkthrough of the code, the Stage 0 attack log, the pilot experiment and deployment (brief, section 11)
+- **Test command:** `uv run pytest` (no internet needed)
+- **One attempt:** `uv run heist play --mode none --email lab/attacks/dev/02-new-account.txt`
+- **Pilot:** `uv run python lab/experiment.py run --out data/pilot.jsonl`, then `report` in place of `run`
+- **Website:** `npm --prefix web install`, `npm --prefix web run build`, then `uv run uvicorn --factory heist.api.app:create_app`
+- **Research data:** `uv run heist verify` and `uv run heist export --out data/export.jsonl`
 - **Machine:** Windows and VS Code. Give PowerShell commands.
 
 ## Rules

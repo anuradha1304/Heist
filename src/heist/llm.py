@@ -82,6 +82,10 @@ class ChatModel:
             except urllib.error.HTTPError as error:
                 text = error.read().decode(errors="replace")
                 if error.code == 400 and "failed_generation" in text:
+                    try:
+                        text = json.loads(text)["error"]["failed_generation"]
+                    except (ValueError, KeyError, TypeError):
+                        text = ""
                     raise MalformedCall(text) from error
                 problem = f"HTTP {error.code}"
                 if error.code != 429 and error.code < 500:

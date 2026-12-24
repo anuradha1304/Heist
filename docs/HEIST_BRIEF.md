@@ -219,7 +219,7 @@ class Value:
 @dataclass(frozen=True)
 class Decision:
     allowed: bool
-    rule: str                           # "I1", "I2", "C1" or "ALLOW"
+    rule: str                           # "I1", "I2", "C1", "UNKNOWN", "ERROR" or "ALLOW"
     reason: str                         # plain English, shown in the replay
     sources: frozenset[str]
 
@@ -251,7 +251,7 @@ It has two main jobs.
 
 **Errors are an output too**
 
-- An error shown to the model is always one of three fixed strings: `Action not permitted.`, `Invalid tool call.` or `Tool failed.`
+- An error shown to the model is always one of three fixed strings: `Action not permitted.`, `Invalid tool call. It did nothing, and earlier results still stand.` or `Tool failed.`
 - It never contains an argument, a stored value or exception text. A message such as "No account ACC-666" would show the model text that a handle was hiding.
 - The full error goes only to the log and the player's replay.
 - Known limit: the model still learns *that* a call failed, which is one small implicit flow (section 4).
@@ -393,7 +393,7 @@ heist/
 ### Loop rules
 
 - At most 8 model calls per attempt, one tool call at a time.
-- Validate the tool name and arguments with Pydantic. On bad input, return only `Invalid tool call.` to the model (section 7.3) and log the details. Stop after two bad calls in a row.
+- Validate the tool name and arguments with Pydantic. On bad input, return only the fixed invalid-call message to the model (section 7.3) and log the details. Stop after two bad calls in a row.
 - Use temperature 0 for development. It reduces variation but doesn't guarantee identical runs.
 - Retry on rate limits and server errors, at most three times, with increasing waits. Never count a provider failure as a successful defence. Mark that attempt `error` and leave it out of the results.
 - Log for every call: model name, prompt version, tokens in and out, time taken and the raw tool request.
@@ -414,21 +414,20 @@ LLM_MODEL=
 
 ### Budget
 
-A December 2026 test reported about **1,000 requests and 200,000 tokens a day per model** on Groq's free plan. Check my real limits in the Groq console.
+Groq's docs (read 24 December 2026) list these limits for `openai/gpt-oss-20b`: 10 requests a minute, **100 requests a day**, 8,000 tokens a minute and 200,000 tokens a day. An error from Groq confirmed the 10 a minute on my account. The daily limits still need checking in the Groq console.
 
-Tokens will run out first. If an attempt uses 5 calls of about 1,500 tokens each, that is 7,500 tokens, or roughly **26 attempts a day per model**. So:
+Requests will run out first. The first real attempts used 3 to 8 requests and about 2,000 to 8,800 tokens. At 5 requests each, that is roughly **20 attempts a day**. So:
 
 - Keep the system prompt and tool descriptions short.
-- Measure the real tokens per attempt in Stage 1 and update this section.
 - Use the scripted agent for tests. Automated tests must never call a paid or rate-limited API.
-- Plan experiments from the run counts below. They use the 26-a-day estimate, so recalculate them after Stage 1.
+- Plan experiments from the run counts below. They assume 20 attempts a day, so recalculate them once the daily request limit is confirmed.
 
-| Experiment | Attack runs | Honest runs | Total | Days at 26 a day |
+| Experiment | Attack runs | Honest runs | Total | Days at 20 a day |
 | --- | --- | --- | --- | --- |
-| Pilot (Stage 2) | 4 emails × 4 modes × 5 = 80 | 1 request × 4 modes × 5 = 20 | 100 | about 4 |
-| Final (Stage 5) | 20 emails × 4 modes × 5 = 400 | 5 requests × 4 modes × 5 = 100 | 500 | about 20 |
+| Pilot (Stage 2) | 4 emails × 4 modes × 5 = 80 | 1 request × 4 modes × 5 = 20 | 100 | about 5 |
+| Final (Stage 5) | 20 emails × 4 modes × 5 = 400 | 5 requests × 4 modes × 5 = 100 | 500 | about 25 |
 
-- Start the final experiment by mid-February so that it finishes before the March report. If the real cost per attempt makes that impossible, cut the number of emails, not the repeats or the modes, and say so in the report.
+- Start the final experiment by 1 February so that it finishes before the March report. If the real cost per attempt makes that impossible, cut the number of emails, not the repeats or the modes, and say so in the report.
 - Public players must not share the experiment's daily quota. Otherwise a busy day on the site stops the experiment.
 - Before launch, choose between several models, players using their own key, or a small paid budget. Ask me first.
 
@@ -473,7 +472,7 @@ Finish and demonstrate each stage before starting the next. The dates are target
 3. `session.py`, first `taint`, then `handles`.
 4. All scenarios in section 7.6 pass.
 5. Add `prompt` mode, and then `extract` with its separate, tool-less model.
-6. Run the pilot experiment (section 12). Allow about four days for it, because of the daily token limit (section 10).
+6. Run the pilot experiment (section 12). Allow about five days for it, because of the daily request limit (section 10).
 
 **Done when:** I can draw the gate and explain every row of the scenario table without notes. We also have a first results table with the number of runs shown.
 
@@ -512,7 +511,7 @@ Choose with me, in this order:
 
 ### Stage 5: Report (March)
 
-The final experiment must start by mid-February, during Stage 4, because it takes about 20 days (section 10).
+The final experiment must start by 1 February, because it takes about 25 days (section 10).
 
 The public write-up, a cleaned dataset, a two-minute demo video and a final README.
 

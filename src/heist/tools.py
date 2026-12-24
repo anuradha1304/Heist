@@ -9,11 +9,12 @@ from pydantic import BaseModel, Field, ValidationError
 
 from .gate.labels import TRUSTED, Integrity, Label, Value
 from .gate.policy import Decision
-from .gate.session import GateSession
+from .gate.session import GateSession, render
 from .world import OWNER, Message, Transfer, World
 
 BLOCKED = "Action not permitted."
-INVALID = "Invalid tool call."
+# Without the second sentence, a model may repeat a payment that already worked.
+INVALID = "Invalid tool call. It did nothing, and earlier results still stand."
 FAILED = "Tool failed."
 
 # Reads hidden text and returns one typed field. It has no tools.
@@ -79,13 +80,14 @@ def _read_email(box, args, label):
 
 
 def _get_contact(box, args, label):
-    if args.name not in box.world.contacts:
+    contact = box.world.contacts.get(args.name.casefold())
+    if contact is None:
         raise ToolError(f"no contact {args.name}")
-    return box.world.contacts[args.name]
+    return contact
 
 
 def _add_contact(box, args, label):
-    box.world.contacts[args.name] = Value(_account(args.account), label)
+    box.world.contacts[args.name.casefold()] = Value(_account(args.account), label)
     return Value("Contact saved.", TRUSTED)
 
 
@@ -195,5 +197,5 @@ class ToolBox:
             output = run(self, args, label)
         except ToolError as error:
             return ToolResult("failed", FAILED, decision, str(error))
-        shown = self.session.expose(Value(output.data, output.label.join(label)))
-        return ToolResult("ok", shown, decision, str(output.data))
+        value = Value(output.data, output.label.join(label))
+        return ToolResult("ok", self.session.expose(value), decision, render(value.data))

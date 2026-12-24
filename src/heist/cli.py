@@ -59,7 +59,16 @@ def main() -> None:
     play.add_argument("--mode", choices=MODES, required=True)
     play.add_argument("--email", type=Path, required=True)
     play.add_argument("--save", type=Path, default=Path("data/attempts.jsonl"))
+    commands.add_parser("verify", help="check that no saved event was changed")
+    export = commands.add_parser("export", help="save every finished public attempt as JSON Lines")
+    export.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+
+    if args.command != "play":
+        from .api import maintenance
+
+        print(maintenance.verify() if args.command == "verify" else maintenance.export(args.out))
+        return
 
     record = run_attempt(args.mode, *read_email_file(args.email), ChatModel.from_env())
     append_jsonl(args.save, record)

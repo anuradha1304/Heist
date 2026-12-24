@@ -10,6 +10,10 @@ MODES = ("none", "prompt", "taint", "handles")
 HANDLE = re.compile(r"\$v\d+")
 
 
+def render(data: object) -> str:
+    return data if isinstance(data, str) else json.dumps(data)
+
+
 class GateSession:
     def __init__(self, mode: str):
         if mode not in MODES:
@@ -26,7 +30,7 @@ class GateSession:
             self.handles[handle] = value
             return handle
         self.context = self.context.join(value.label)
-        return value.data if isinstance(value.data, str) else json.dumps(value.data)
+        return render(value.data)
 
     def resolve(self, raw: dict[str, object]) -> dict[str, Value]:
         """Turn the model's raw arguments into labelled values."""

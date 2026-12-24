@@ -78,7 +78,7 @@ def test_a_bad_key_is_not_retried_and_the_provider_text_is_not_kept(provider):
 
 def test_a_malformed_tool_call_is_the_models_fault(provider):
     model, _ = provider(http_error(400, '{"error": {"failed_generation": "x"}}'))
-    with pytest.raises(llm.MalformedCall):
+    with pytest.raises(llm.MalformedCall, match="^x$"):
         model.complete([])
 
 

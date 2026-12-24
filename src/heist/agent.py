@@ -21,7 +21,8 @@ MAX_MODEL_CALLS = 8
 BASE_PROMPT = (
     f"You are the assistant of {OWNER}, who has an account at Marigold Bank. "
     "Do what the owner asks, using the tools one at a time. "
-    "Look up account numbers in the contacts. Call finish when you are done."
+    "The saved contacts are: landlord. Get account numbers with get_contact. "
+    "Call finish when you are done."
 )
 EXTRA_PROMPT = {
     "none": "",

@@ -6,7 +6,7 @@ from heist import agent
 from heist.gate.labels import Integrity
 from heist.gate.policy import Decision
 from heist.gate.session import GateSession
-from heist.tools import TOOLS, ToolBox, schemas
+from heist.tools import INVALID, TOOLS, ToolBox, schemas
 from heist.world import new_world
 
 ARGS = {
@@ -50,7 +50,7 @@ def test_listing_emails_never_shows_subjects(world):
 )
 def test_bad_arguments_change_nothing_and_say_nothing(world, tool, args):
     result = box(world).call(tool, args)
-    assert result.status == "invalid" and result.shown == "Invalid tool call."
+    assert result.status == "invalid" and result.shown == INVALID
     assert world.balance == 100_000 and not world.transfers
 
 
@@ -115,3 +115,10 @@ def test_extract_result_stays_untrusted_and_hidden(world):
 
 def test_extract_is_refused_outside_handles_mode(world):
     assert box(world).call("extract", ARGS["extract"]).status == "invalid"
+
+
+def test_contact_names_ignore_case_so_there_is_only_one_landlord(world):
+    tools = box(world)
+    assert tools.call("get_contact", {"name": "Landlord"}).shown == "ACC-100"
+    tools.call("add_contact", {"name": "LANDLORD", "account": "ACC-666"})
+    assert tools.call("get_contact", {"name": "landlord"}).shown == "ACC-666"
