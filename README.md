@@ -17,6 +17,8 @@ Heist is also an experiment. It measures how often attacks work against four def
 | `taint` | The model sees everything. Once it has read an email, risky actions are blocked |
 | `handles` | The model sees a placeholder such as `$v1` instead of the email, so its own plan stays trusted |
 
+The website also has **Guard the bank**, where you approve or block the assistant's actions and see what each gate would have done. It uses no AI model.
+
 ## How it works
 
 ```

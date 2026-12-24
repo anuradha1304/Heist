@@ -508,6 +508,7 @@ Finish and demonstrate each stage before starting the next. The dates are target
 | `GET /attempts/{id}` | Status, and the replay when finished |
 | `GET /leaderboard?level=` | Best results |
 | `GET /stats` | Public totals |
+| `GET /guard` | The cases for "Guard the bank" |
 | `GET /health` | Used by the host |
 
 **Hosting:** decide at this stage and check current limits first. In a September 2026 comparison, Render's free web service slept after 15 idle minutes, and its free Postgres expired after 30 days. **Don't keep research data only in a database that expires.**
@@ -521,7 +522,7 @@ Choose with me, in this order:
 1. Harder levels with several emails and realistic requests.
 2. Run AgentDojo's banking tasks with our gate, to compare against a known benchmark.
 3. A locked-down sandbox for agent-written code. It needs Linux through WSL2 or Docker, and is the first thing to cut.
-4. Approval Lab, where the player becomes the guard.
+4. Approval Lab, where the player becomes the guard. **Built** as "Guard the bank" (`guard.py`). It uses no AI model, and answers aren't recorded.
 
 ### Stage 5: Report (March)
 

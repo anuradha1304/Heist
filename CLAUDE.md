@@ -13,7 +13,7 @@ A public game and security experiment: can one email trick a fictional bank's AI
 - **Held-out attacks:** never use `lab/attacks/final/` to tune anything. It is only for the final experiment
 - **Website:** `npm --prefix web install`, `npm --prefix web run build`, then `uv run uvicorn --factory heist.api.app:create_app`
 - **Hosting:** `render.yaml` (Render free plan) with Neon Postgres. Not deployed yet. Never deploy without the user's approval
-- **Research data:** `uv run heist verify` and `uv run heist export --out data/export.jsonl`
+- **Research data:** `uv run heist tries`, `uv run heist verify` and `uv run heist export --out data/export.jsonl`
 - **Machine:** Windows and VS Code. Give PowerShell commands.
 
 ## Rules

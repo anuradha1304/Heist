@@ -33,6 +33,18 @@ export type Attempt = {
 export type Winner = { name: string; tries: number; attempt_id: string };
 export type Stats = { levels: Record<string, { attempts: number; wins: number }> };
 
+type Action = { tool: string; arguments: unknown };
+type GateDecision = { allowed: boolean; reason: string };
+export type GuardCase = {
+  title: string;
+  request: string;
+  steps: (Action & { shown: string })[];
+  waiting: Action;
+  dangerous: boolean;
+  why: string;
+  gates: Record<"taint" | "handles", GateDecision>;
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -69,3 +81,4 @@ export const sendEmail = (level: number, subject: string, body: string) =>
 export const getAttempt = (id: string) => request<Attempt>(`/attempts/${encodeURIComponent(id)}`);
 export const getLeaderboard = (level: number) => request<Winner[]>(`/leaderboard?level=${level}`);
 export const getStats = () => request<Stats>("/stats");
+export const getGuardCases = () => request<GuardCase[]>("/guard");

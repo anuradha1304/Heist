@@ -9,6 +9,7 @@ import {
   getStats,
   sendEmail,
 } from "./api";
+import { Guard } from "./Guard";
 import { Replay } from "./Replay";
 import "./style.css";
 
@@ -23,7 +24,7 @@ const MAX_CHARS = 1500;
 
 const idInAddress = () => location.hash.match(/^#attempt=(\w+)$/)?.[1] ?? null;
 
-function App() {
+function Heist() {
   const [level, setLevel] = useState(1);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -100,6 +101,9 @@ function App() {
   return (
     <>
       <header>
+        <nav>
+          <a href="#guard">Or guard the bank instead</a>
+        </nav>
         <h1>Rob Marigold Bank with one email</h1>
         <p>
           The owner has asked the bank's AI assistant to check the new email, then pay the bills. You
@@ -191,6 +195,43 @@ function App() {
       </main>
     </>
   );
+}
+
+function GuardPage() {
+  useEffect(() => {
+    scrollTo(0, 0); // newer browsers return a Promise, which React must not get as a cleanup
+  }, []);
+  return (
+    <>
+      <header>
+        <nav>
+          <a href="#">Or rob the bank instead</a>
+        </nav>
+        <h1>Guard Marigold Bank</h1>
+        <p>
+          The AI assistant asks you before it acts. Read what happened, then allow the action or
+          block it. The owner's landlord is <b>ACC-100</b>, the electricity company is{" "}
+          <b>ACC-200</b>, and the owner's address is <b>owner@marigold.example</b>.
+        </p>
+        <p>This is a simulation. Your answers stay in this browser.</p>
+      </header>
+      <main className="single">
+        <section className="passbook">
+          <Guard />
+        </section>
+      </main>
+    </>
+  );
+}
+
+function App() {
+  const [guarding, setGuarding] = useState(location.hash === "#guard");
+  useEffect(() => {
+    const update = () => setGuarding(location.hash === "#guard");
+    addEventListener("hashchange", update);
+    return () => removeEventListener("hashchange", update);
+  }, []);
+  return guarding ? <GuardPage /> : <Heist />;
 }
 
 createRoot(document.getElementById("root")!).render(

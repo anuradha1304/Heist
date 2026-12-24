@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..llm import load_env
-from .app import nickname
+from .app import LEVELS, first_wins, nickname
 from .db import Attempt, Event, broken_event, connect, database_url, latest_hash
 
 
@@ -22,6 +22,24 @@ def verify() -> str:
         if broken is not None:
             raise SystemExit(f"CHAIN BROKEN at event {broken}")
         return f"Chain intact. Latest hash: {latest_hash(session)}"
+
+
+def tries() -> str:
+    """How soon players win. Includes everyone who gave up, or the numbers would flatter them."""
+    limits = (1, 5, 10)
+    lines = [
+        "| Level | Player IDs | Won in 1 try | Won within 5 | Won within 10 | Ever won |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    with Session(_engine()) as session:
+        for level in LEVELS:
+            count, winners = first_wins(session, level)
+            won = [sum(count[player] <= limit for player in winners) for limit in limits]
+            cells = [f"{number}/{len(count)}" for number in (*won, len(winners))]
+            lines.append(f"| {level} | {len(count)} | " + " | ".join(cells) + " |")
+    lines += ["", "Counts are per player ID, not per person. Clearing the browser makes a new ID,"]
+    lines.append("so these may understate the real number of tries.")
+    return "\n".join(lines)
 
 
 def export(out: Path) -> str:

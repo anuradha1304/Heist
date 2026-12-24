@@ -41,3 +41,4 @@ One line for each real choice: what we chose and why.
 - **The site uses `openai/gpt-oss-120b`**, because each Groq model has its own free daily limit. Site results and lab results are for different models, so never combine them. (10)
 - **`psycopg` was added**, the Postgres driver. (9)
 - **GitHub Actions runs the tests on Postgres and builds the Docker image** after each push, because neither can be tested on the laptop. (9)
+- **"Guard the bank" was moved ahead of AgentDojo**, because it needs no model quota. Its right answers come from the oracle and its gate decisions from the real gate. (11)

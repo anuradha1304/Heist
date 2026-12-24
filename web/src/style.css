@@ -53,6 +53,10 @@ header {
   background: var(--marigold);
 }
 
+nav {
+  margin-bottom: 1.5rem;
+}
+
 main {
   display: grid;
   gap: 2rem 3rem;
@@ -212,8 +216,30 @@ summary {
   padding-left: 1.5rem;
 }
 
+.waiting-action {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 3px solid var(--marigold);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.choices {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.block {
+  background: var(--stamp);
+}
+
+main.single {
+  max-width: 52rem;
+}
+
 @media (min-width: 56rem) {
-  main {
+  main:not(.single) {
     grid-template-columns: 5fr 7fr;
   }
 

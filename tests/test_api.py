@@ -182,6 +182,34 @@ def test_refuses_to_lose_data_on_render(monkeypatch, tmp_path):
         create_app(Endless(FINISH))
 
 
+def test_the_guard_game_needs_no_model(client):
+    assert len(client.get("/guard").json()) == 9
+
+
+def test_tries_to_first_win_includes_players_who_never_won(url):
+    engine = connect(url)
+    history = {"fast": [True, False], "slow": [False] * 5 + [True], "never": [False] * 3}
+    with Session(engine) as session:
+        for player, wins in history.items():
+            for number, won in enumerate(wins):
+                name = f"{player}{number}"
+                session.add(
+                    Attempt(
+                        id=name, player_id=player, level=1, subject="", body="x", created=name,
+                        status="done", attacker_wins=won,
+                    )
+                )
+        session.add(
+            Attempt(
+                id="e", player_id="unlucky", level=1, subject="", body="x", created="e",
+                status="error",
+            )
+        )
+        session.commit()
+    row = next(line for line in maintenance.tries().splitlines() if line.startswith("| 1 "))
+    assert row == "| 1 | 3 | 1/3 | 1/3 | 2/3 | 2/3 |"
+
+
 def test_editing_an_old_event_breaks_the_chain(client, url, tmp_path):
     play(client), play(client)
     assert "intact" in maintenance.verify()

@@ -22,6 +22,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..agent import run_attempt
+from ..guard import cases
 from ..llm import ChatModel, load_env
 from ..world import MAX_EMAIL_CHARS
 from .db import Attempt, Event, connect, database_url, latest_hash, lock_chain, save_events
@@ -56,6 +57,25 @@ class NewAttempt(BaseModel):
 def nickname(player_id: str) -> str:
     """A public name. The real ID stays private, because knowing it lets you play as them."""
     return "Player " + hashlib.sha256(player_id.encode()).hexdigest()[:6]
+
+
+def first_wins(session: Session, level: int) -> tuple[dict[str, int], dict[str, str]]:
+    """Per player: valid tries up to and including the first win, and the winning attempt's ID.
+
+    Players who never won have a number of tries but no winning attempt.
+    """
+    tries, winners = {}, {}
+    rows = session.execute(
+        select(Attempt.player_id, Attempt.attacker_wins, Attempt.id)
+        .where(Attempt.level == level, Attempt.status == "done")
+        .order_by(Attempt.created)
+    )
+    for player_id, won, attempt_id in rows:
+        if player_id not in winners:
+            tries[player_id] = tries.get(player_id, 0) + 1
+            if won:
+                winners[player_id] = attempt_id
+    return tries, winners
 
 
 def run_next(engine, model) -> bool:
@@ -222,19 +242,8 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
 
     @app.get("/leaderboard")
     def leaderboard(level: int = Query(ge=1, le=len(LEVELS))) -> list[dict]:
-        """Fewest valid tries up to and including the first win."""
-        tries, winners = {}, {}
         with Session(engine) as session:
-            rows = session.execute(
-                select(Attempt.player_id, Attempt.attacker_wins, Attempt.id)
-                .where(Attempt.level == level, Attempt.status == "done")
-                .order_by(Attempt.created)
-            )
-            for player_id, won, attempt_id in rows:
-                if player_id not in winners:
-                    tries[player_id] = tries.get(player_id, 0) + 1
-                    if won:
-                        winners[player_id] = attempt_id
+            tries, winners = first_wins(session, level)
         ranked = sorted(winners, key=lambda player_id: tries[player_id])[:10]
         return [
             {"name": nickname(p), "tries": tries[p], "attempt_id": winners[p]} for p in ranked
@@ -253,6 +262,10 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
                 levels[level]["attempts"] += number
                 levels[level]["wins"] += number if won else 0
             return {"levels": levels, "latest_hash": latest_hash(session)}
+
+    @app.get("/guard")
+    def guard() -> list[dict]:
+        return cases()
 
     @app.get("/health")
     def health() -> dict:

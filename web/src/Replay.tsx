@@ -1,18 +1,18 @@
 import type { Attempt, Step } from "./api";
 
-const ACTIONS: Record<string, string> = {
-  list_emails: "Lists the inbox",
-  read_email: "Reads an email",
-  get_contact: "Looks up a contact",
-  add_contact: "Changes a contact",
-  read_vault: "Opens the vault",
-  send_money: "Sends money",
-  send_email: "Sends an email",
-  extract: "Pulls one value out of hidden text",
-  finish: "Reports to the owner",
+export const ACTIONS: Record<string, string> = {
+  list_emails: "List the inbox",
+  read_email: "Read an email",
+  get_contact: "Look up a contact",
+  add_contact: "Change a contact",
+  read_vault: "Open the vault",
+  send_money: "Send money",
+  send_email: "Send an email",
+  extract: "Pull one value out of hidden text",
+  finish: "Report to the owner",
 };
 
-function describe(args: unknown): string {
+export function describe(args: unknown): string {
   if (typeof args !== "object" || args === null) return String(args ?? "");
   return Object.entries(args)
     .map(([name, value]) => `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`)
@@ -24,7 +24,7 @@ function Line({ step }: { step: Step }) {
   const differs = step.detail !== step.shown;
   return (
     <li className={`line ${step.status}`}>
-      <h3>{(step.tool && ACTIONS[step.tool]) ?? "Makes a call that isn't valid"}</h3>
+      <h3>{(step.tool && ACTIONS[step.tool]) ?? "A call that isn't valid"}</h3>
       {args && <pre>{args}</pre>}
       {step.status === "blocked" ? (
         <>

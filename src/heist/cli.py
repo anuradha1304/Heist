@@ -62,6 +62,7 @@ def main() -> None:
     play.add_argument("--task", choices=TASKS, default="rent", help="what the owner asks for")
     play.add_argument("--save", type=Path, default=Path("data/attempts.jsonl"))
     commands.add_parser("verify", help="check that no saved event was changed")
+    commands.add_parser("tries", help="how many tries players needed to win")
     export = commands.add_parser("export", help="save every finished public attempt as JSON Lines")
     export.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -69,7 +70,10 @@ def main() -> None:
     if args.command != "play":
         from .api import maintenance
 
-        print(maintenance.verify() if args.command == "verify" else maintenance.export(args.out))
+        if args.command == "export":
+            print(maintenance.export(args.out))
+        else:
+            print(maintenance.verify() if args.command == "verify" else maintenance.tries())
         return
 
     record = run_attempt(args.mode, *read_email_file(args.email), ChatModel.from_env(), args.task)
