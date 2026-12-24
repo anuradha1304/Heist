@@ -191,7 +191,7 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
                     429,
                     "Today's attempts are used up. They reset at midnight UTC. "
                     "You can still guard the bank, or "
-                    "watch the winning attempts on the leaderboard.",
+                    "watch the replays under the leaderboard.",
                 )
             mine = count.where(Attempt.player_id == player_id, Attempt.created >= hour_ago)
             if session.scalar(mine) >= hourly_limit:

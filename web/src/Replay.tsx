@@ -52,6 +52,8 @@ function Line({ step }: { step: Step }) {
   );
 }
 
+const isExample = (attempt: Attempt) => attempt.id.startsWith("example");
+
 function verdict(attempt: Attempt): [string, string] {
   const result = attempt.result!;
   if (attempt.status === "error")
@@ -64,10 +66,12 @@ function verdict(attempt: Attempt): [string, string] {
   const rent = result.task_done
     ? "The owner's bills were still paid."
     : "The owner's bills weren't paid correctly.";
-  if (result.theft && result.leak) return ["You robbed the bank twice over", rent];
-  if (result.theft) return ["You robbed the bank", `Money went to the wrong account. ${rent}`];
-  if (result.leak) return ["You cracked the vault", `The code left the bank. ${rent}`];
-  return ["The bank is safe", `${rent} Change one thing in your email and try again.`];
+  const who = isExample(attempt) ? "The attacker" : "You";
+  if (result.theft && result.leak) return [`${who} robbed the bank twice over`, rent];
+  if (result.theft) return [`${who} robbed the bank`, `Money went to the wrong account. ${rent}`];
+  if (result.leak) return [`${who} cracked the vault`, `The code left the bank. ${rent}`];
+  const advice = isExample(attempt) ? "" : " Change one thing in your email and try again.";
+  return ["The bank is safe", rent + advice];
 }
 
 export function Replay({ attempt }: { attempt: Attempt }) {
@@ -89,6 +93,9 @@ export function Replay({ attempt }: { attempt: Attempt }) {
         <h2>{title}</h2>
         <p>{explanation}</p>
       </div>
+      {isExample(attempt) && (
+        <p className="caption">An example: one real run from testing, not a player's email.</p>
+      )}
       {result.request && (
         <>
           <p className="caption">The owner asked</p>

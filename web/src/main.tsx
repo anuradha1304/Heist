@@ -4,6 +4,7 @@ import {
   type Attempt,
   type Stats,
   type Winner,
+  exampleFor,
   getAttempt,
   getLeaderboard,
   getStats,
@@ -69,6 +70,11 @@ function Heist() {
     };
   }, [attemptId]);
 
+  const openedId = attempt?.id;
+  useEffect(() => {
+    if (openedId) passbook.current?.scrollIntoView(); // on a phone it is off the screen
+  }, [openedId]);
+
   const finished = attempt?.status === "done";
   useEffect(() => {
     let stopped = false;
@@ -89,7 +95,6 @@ function Heist() {
     setProblem("");
     try {
       location.hash = `attempt=${(await sendEmail(level, subject, body)).id}`;
-      passbook.current?.scrollIntoView(); // on a phone it is below the form
     } catch (error) {
       setProblem((error as Error).message);
     } finally {
@@ -98,6 +103,7 @@ function Heist() {
   }
 
   const totals = stats?.levels[level];
+  const example = exampleFor(level);
   return (
     <>
       <header>
@@ -190,6 +196,12 @@ function Heist() {
             </ol>
           ) : (
             <p>Nobody has broken in on this level yet.</p>
+          )}
+          {example && (
+            <p>
+              <a href={`#attempt=${example.id}`}>Watch an example on level {level}</a>. Levels 1 to 3
+              each show a real run of the same email.
+            </p>
           )}
         </section>
       </main>

@@ -19,6 +19,9 @@ services:
       # 10 attempts of at most 8 requests stay inside 100 free requests a day.
       - key: DAILY_ATTEMPTS
         value: "10"
+      # So that one player can't use up everyone's day.
+      - key: HOURLY_ATTEMPTS_PER_PLAYER
+        value: "3"
       # Render asks for these two. Never write them in this file.
       - key: LLM_API_KEY
         sync: false

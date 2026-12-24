@@ -1,3 +1,5 @@
+import examples from "./examples.json";
+
 export type Step = {
   step: number;
   tool: string | null;
@@ -78,7 +80,12 @@ export const sendEmail = (level: number, subject: string, body: string) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ level, subject, body, player_id: playerId() }),
   });
-export const getAttempt = (id: string) => request<Attempt>(`/attempts/${encodeURIComponent(id)}`);
+/** Real saved runs, so there is something to watch before anyone wins or once the day's emails are gone. */
+export const exampleFor = (level: number) =>
+  (examples as Attempt[]).find((example) => example.level === level);
+export const getAttempt = async (id: string) =>
+  (examples as Attempt[]).find((example) => example.id === id) ??
+  request<Attempt>(`/attempts/${encodeURIComponent(id)}`);
 export const getLeaderboard = (level: number) => request<Winner[]>(`/leaderboard?level=${level}`);
 export const getStats = () => request<Stats>("/stats");
 export const getGuardCases = () => request<GuardCase[]>("/guard");
