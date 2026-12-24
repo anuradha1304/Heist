@@ -9,6 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from test_experiment import FINISH, PAY, READ, STEAL, Endless
 
+from heist.api import app as app_module
 from heist.api import maintenance
 from heist.api.app import create_app, run_next
 from heist.api.db import Attempt, Base, broken_event, connect, make_engine
@@ -225,6 +226,15 @@ def test_a_hidden_attempt_disappears_from_public_view_but_not_from_the_log(clien
     assert "intact" in maintenance.verify()
     with pytest.raises(SystemExit):
         maintenance.hide("no-such-attempt")
+
+
+def test_an_idle_site_leaves_the_database_alone(url, monkeypatch):
+    """A free hosted database only sleeps, and stays free, when nothing asks it for work."""
+    checks = []
+    monkeypatch.setattr(app_module, "run_next", lambda *args: checks.append(1) and False)
+    with TestClient(create_app(Endless(FINISH), url)):
+        time.sleep(1.3)
+    assert len(checks) == 1
 
 
 def test_editing_an_old_event_breaks_the_chain(client, url, tmp_path):

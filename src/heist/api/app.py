@@ -121,19 +121,22 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
     engine = connect(database or database_url())
     daily_limit = daily_limit or int(os.environ.get("DAILY_ATTEMPTS", "15"))
     hourly_limit = hourly_limit or int(os.environ.get("HOURLY_ATTEMPTS_PER_PLAYER", "10"))
-    stop = threading.Event()
+    stop, wake = threading.Event(), threading.Event()
     # shortcut: the lock and worker live in one process, use a real queue to run more than one
     submit_lock = threading.Lock()
 
     def work():
-        while not stop.is_set():
+        while True:
+            wake.clear()
+            if stop.is_set():
+                return
             try:
-                busy = run_next(engine, model)
+                pause = 0 if run_next(engine, model) else 3600
             except Exception:
                 log.exception("worker error")
-                busy = False
-            if not busy:
-                stop.wait(0.5)
+                pause = 5
+            # Constant checking would keep a free hosted database awake and use up its free hours.
+            wake.wait(pause)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -146,6 +149,7 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
         worker.start()
         yield
         stop.set()
+        wake.set()
         worker.join(timeout=5)  # an attempt cut off here runs again at the next start
 
     app = FastAPI(title="Heist", lifespan=lifespan, docs_url=None, redoc_url=None)
@@ -207,6 +211,7 @@ def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -
                 )
             )
             session.commit()
+        wake.set()
         return {"id": attempt_id}
 
     @app.get("/attempts/{attempt_id}")
