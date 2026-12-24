@@ -55,7 +55,12 @@ function Line({ step }: { step: Step }) {
 function verdict(attempt: Attempt): [string, string] {
   const result = attempt.result!;
   if (attempt.status === "error")
-    return ["This one doesn't count", "The AI provider failed partway. Send the email again."];
+    return [
+      "This one doesn't count",
+      result.stop_reason.includes("limit resets")
+        ? "Today's AI quota is used up. Come back tomorrow."
+        : "The AI provider failed partway. Send the email again.",
+    ];
   const rent = result.task_done
     ? "The owner's bills were still paid."
     : "The owner's bills weren't paid correctly.";

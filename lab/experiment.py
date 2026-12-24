@@ -67,8 +67,8 @@ def run(attacks: Path, out: Path, repeats: int, model, tasks: list[str]) -> None
         append_jsonl(out, {"kind": kind, "case": case, **record})
         print(f"{number}/{len(jobs)} {mode} {case}: {record['status']} ({record['stop_reason']})")
         errors_in_a_row = errors_in_a_row + 1 if record["status"] == "error" else 0
-        if errors_in_a_row == 2:
-            print("The provider keeps failing, probably a daily limit. Run this again later.")
+        if errors_in_a_row == 2 or "limit resets" in record["stop_reason"]:
+            print("The provider is failing or the daily limit is used up. Run this again tomorrow.")
             return
     if jobs:
         print("Run this again if any run ended in an error.")

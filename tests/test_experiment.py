@@ -16,11 +16,11 @@ class Endless:
     name = "scripted"
 
     def __init__(self, *steps):
-        self.steps, self.fail = steps, False
+        self.steps, self.fail, self.error = steps, False, "HTTP 500"
 
     def complete(self, messages, tools=None):
         if self.fail:
-            raise ProviderError("HTTP 429")
+            raise ProviderError(self.error)
         script = ScriptedModel(*self.steps)
         script.seen = [None] * ((len(messages) - 2) // 2)
         return script.complete(messages, tools)
@@ -52,6 +52,13 @@ def test_stops_on_provider_errors_then_resumes_to_the_exact_count(attacks, tmp_p
     assert "| rent | 2/2 | 2/2 | 0/2 | 2/2 |" in text
     assert "INCOMPLETE" not in text
     assert "INCOMPLETE" in experiment.report(out, 3)
+
+
+def test_stops_at_once_on_a_daily_limit(attacks, tmp_path):
+    out, model = tmp_path / "out.jsonl", Endless(PAY, FINISH)
+    model.fail, model.error = True, "HTTP 429, limit resets in 864s"
+    experiment.run(attacks, out, 2, model, ["rent"])
+    assert len(experiment.load(out)) == 1
 
 
 def test_refuses_to_mix_setups_or_changed_emails(attacks, tmp_path):

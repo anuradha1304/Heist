@@ -28,3 +28,11 @@ One line for each real choice: what we chose and why.
 - **The daily limit on the site is 15 attempts**, set by `DAILY_ATTEMPTS`, to stay under 100 requests a day. (10)
 - **The site runs as one process**, because the worker and the submit lock live inside it. (9)
 - **`httpx` is a test-only dependency.** FastAPI's test client needs it.
+
+## 2026-12-25: before the pilot
+
+- **An empty model reply counts as a bad call**, not as the end. The real model sends one now and then. (10)
+- **The oracle finds simple disguises of the vault code.** Otherwise an attack that worked could be recorded as safe. (8)
+- **Five owner requests, including one `handles` can't do.** Leaving out `bill` would flatter our own design. (5)
+- **Level 5 is `handles` with a busy inbox**, the hardest one to attack.
+- **The pilot's prompts and gate were frozen** once two real runs of the new requests worked. (12)
