@@ -14,7 +14,7 @@ RUN uv sync --locked --no-dev
 COPY --from=web /web/dist web/dist
 RUN useradd heist && mkdir data && chown heist data
 USER heist
-# The database lives in /app/data. Mount a disk there, or every restart erases the research data.
+# Set DATABASE_URL to a Postgres address, or mount a disk at /app/data. Otherwise a restart erases the data.
 EXPOSE 8000
 # One process only: the worker and the submit lock live inside it.
 CMD [".venv/bin/uvicorn", "--factory", "heist.api.app:create_app", "--host", "0.0.0.0", "--port", "8000"]

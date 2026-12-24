@@ -22,7 +22,7 @@ def read_email_file(path: Path) -> tuple[str, str]:
 
 def append_jsonl(path: Path, record: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as file:
+    with path.open("a", encoding="utf-8", errors="replace") as file:
         file.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 

@@ -2,9 +2,10 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
-from sqlalchemy import Engine, ForeignKey, create_engine, select
+from sqlalchemy import Engine, ForeignKey, create_engine, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
@@ -40,11 +41,25 @@ class Event(Base):
 START = "0" * 64
 
 
-def connect(url: str) -> Engine:
-    path = make_url(url).database
-    if url.startswith("sqlite") and path:
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(url)
+def database_url() -> str:
+    url = os.environ.get("DATABASE_URL")
+    if not url and os.environ.get("RENDER"):  # Render erases local files on every restart
+        raise SystemExit("Set DATABASE_URL to a Postgres address, or every attempt will be lost.")
+    return url or "sqlite:///data/heist.db"
+
+
+def make_engine(address: str) -> Engine:
+    url = make_url(address)
+    if url.drivername in ("postgres", "postgresql"):
+        url = url.set(drivername="postgresql+psycopg")
+    # Hosted databases close idle connections, so check each one before using it.
+    return create_engine(url, pool_pre_ping=True)
+
+
+def connect(address: str) -> Engine:
+    engine = make_engine(address)
+    if engine.dialect.name == "sqlite":
+        Path(engine.url.database).parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(engine)
     return engine
 
@@ -57,8 +72,14 @@ def latest_hash(session: Session) -> str:
     return session.scalar(select(Event.hash).order_by(Event.id.desc()).limit(1)) or START
 
 
+def lock_chain(session: Session) -> None:
+    """Make other servers wait until this transaction ends. SQLite only ever has one server."""
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(text("SELECT pg_advisory_xact_lock(1)"))
+
+
 def save_events(session: Session, attempt_id: str, contents: list[dict]) -> None:
-    """Add events to the chain. Only the single worker calls this, so the chain can't fork."""
+    """Add events to the chain. Call lock_chain first, so that the chain can't fork."""
     previous = latest_hash(session)
     for item in contents:
         content = json.dumps(item, ensure_ascii=False, sort_keys=True)

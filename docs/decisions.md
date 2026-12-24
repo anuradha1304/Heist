@@ -37,3 +37,6 @@ One line for each real choice: what we chose and why.
 - **Level 5 is `handles` with a busy inbox**, the hardest one to attack.
 - **The pilot's prompts and gate were frozen** once two real runs of the new requests worked. (12)
 - **The model client refuses to send more than 100 requests in any 24 hours**, across every Heist program on the computer. The project must stay inside the free plan. (10)
+- **Hosting plan: Render free for the site, Neon free for Postgres.** Render erases local files and its free database expires. Launch after the pilot. (11)
+- **The site uses `openai/gpt-oss-120b`**, because each Groq model has its own free daily limit. Site results and lab results are for different models, so never combine them. (10)
+- **`psycopg` was added**, the Postgres driver. (9)

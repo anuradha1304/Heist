@@ -1,7 +1,6 @@
 """Jobs for the person running the site."""
 
 import json
-import os
 from pathlib import Path
 
 from sqlalchemy import select
@@ -9,12 +8,12 @@ from sqlalchemy.orm import Session
 
 from ..llm import load_env
 from .app import nickname
-from .db import Attempt, Event, broken_event, connect, latest_hash
+from .db import Attempt, Event, broken_event, connect, database_url, latest_hash
 
 
 def _engine():
     load_env()
-    return connect(os.environ.get("DATABASE_URL", "sqlite:///data/heist.db"))
+    return connect(database_url())
 
 
 def verify() -> str:

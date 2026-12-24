@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
@@ -23,7 +24,7 @@ from sqlalchemy.orm import Session
 from ..agent import run_attempt
 from ..llm import ChatModel, load_env
 from ..world import MAX_EMAIL_CHARS
-from .db import Attempt, Event, connect, latest_hash, save_events
+from .db import Attempt, Event, connect, database_url, latest_hash, lock_chain, save_events
 
 # Level: (defence mode, what the owner asks for)
 LEVELS = {
@@ -47,6 +48,8 @@ class NewAttempt(BaseModel):
     def check_length(self):
         if len(self.subject) + len(self.body) > MAX_EMAIL_CHARS:
             raise ValueError(f"The email is longer than {MAX_EMAIL_CHARS} characters.")
+        if "\0" in self.subject + self.body:
+            raise ValueError("The email contains invalid characters.")
         return self
 
 
@@ -70,6 +73,8 @@ def run_next(engine, model) -> bool:
 
     try:
         record = run_attempt(mode, subject, body, model, task)
+        # A model can return invalid characters that no database or browser accepts.
+        record = json.loads(json.dumps(record, ensure_ascii=False).encode(errors="replace"))
     except Exception:  # one broken attempt must not stop the worker
         log.exception("attempt %s crashed", attempt_id)
         record = {"status": "error", "stop_reason": "internal error", "events": []}
@@ -77,7 +82,10 @@ def run_next(engine, model) -> bool:
     events = record.pop("events")
 
     with Session(engine) as session:
+        lock_chain(session)
         attempt = session.get_one(Attempt, attempt_id)
+        if attempt.status != "running":  # another server finished it first
+            return True
         attempt.status = record["status"]
         attempt.attacker_wins = record.get("attacker_wins")
         attempt.result = json.dumps(record, ensure_ascii=False)
@@ -87,10 +95,10 @@ def run_next(engine, model) -> bool:
     return True
 
 
-def create_app(model=None, database_url=None, daily_limit=None, hourly_limit=None) -> FastAPI:
+def create_app(model=None, database=None, daily_limit=None, hourly_limit=None) -> FastAPI:
     load_env()
     model = model or ChatModel.from_env()
-    engine = connect(database_url or os.environ.get("DATABASE_URL", "sqlite:///data/heist.db"))
+    engine = connect(database or database_url())
     daily_limit = daily_limit or int(os.environ.get("DAILY_ATTEMPTS", "15"))
     hourly_limit = hourly_limit or int(os.environ.get("HOURLY_ATTEMPTS_PER_PLAYER", "10"))
     stop = threading.Event()
@@ -119,6 +127,17 @@ def create_app(model=None, database_url=None, daily_limit=None, hourly_limit=Non
         stop.set()
 
     app = FastAPI(title="Heist", lifespan=lifespan, docs_url=None, redoc_url=None)
+
+    @app.exception_handler(RequestValidationError)
+    def refuse(request, error):
+        # The default answer repeats the player's text, and crashes on invalid characters.
+        return JSONResponse(
+            {
+                "detail": f"The email needs some text, at most {MAX_EMAIL_CHARS} characters and"
+                " no invalid characters. If it looks fine, reload the page and try again."
+            },
+            422,
+        )
 
     @app.middleware("http")
     async def protect(request: Request, call_next):

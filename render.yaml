@@ -1,0 +1,25 @@
+# Render settings for the public site. Creating it is a manual step in the Render dashboard.
+services:
+  - type: web
+    name: heist
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    # Daily experiment results are pushed to main and must not restart the site.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      # Not the experiments' model, because each Groq model has its own free daily limit.
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      # 10 attempts of at most 8 requests stay inside 100 free requests a day.
+      - key: DAILY_ATTEMPTS
+        value: "10"
+      # Render asks for these two. Never write them in this file.
+      - key: LLM_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false

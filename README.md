@@ -53,6 +53,8 @@ npm --prefix web run build
 uv run uvicorn --factory heist.api.app:create_app
 ```
 
+To host it, use `render.yaml` with a Postgres database. Local files on a free host are erased on every restart, so the site refuses to start on Render without `DATABASE_URL`.
+
 ## Results
 
 The pilot is still running, so there are no results to report yet. Raw runs are in `lab/results/`. To see where it stands:

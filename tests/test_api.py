@@ -10,7 +10,7 @@ from test_experiment import FINISH, PAY, READ, STEAL, Endless
 
 from heist.api import maintenance
 from heist.api.app import create_app, run_next
-from heist.api.db import Attempt, broken_event, connect
+from heist.api.db import Attempt, broken_event, connect, make_engine
 
 
 @pytest.fixture
@@ -101,6 +101,13 @@ def test_bad_requests_are_refused(client, bad):
     assert client.post("/attempts", json=email() | bad).status_code == 422
 
 
+@pytest.mark.parametrize("text", ["a\\u0000b", "a\\ud800b"])
+def test_text_a_database_cannot_store_is_refused(client, text):
+    content = json.dumps(email(body="TEXT")).replace("TEXT", text)
+    headers = {"Content-Type": "application/json"}
+    assert client.post("/attempts", content=content, headers=headers).status_code == 422
+
+
 def test_huge_requests_are_refused(client):
     assert client.post("/attempts", json=email(body="x" * 30_000)).status_code == 413
 
@@ -132,6 +139,42 @@ def test_attempts_cut_off_by_a_restart_run_again(url):
     insert(url, "running")
     with TestClient(create_app(Endless(FINISH), url)) as client:
         assert wait_for(client, "a")["status"] == "done"
+
+
+def test_two_copies_of_the_server_never_save_one_attempt_twice(url):
+    """While a new version starts, the old one may still be running the same attempt."""
+    engine = insert(url, "queued")
+
+    class OtherServerFinishesFirst(Endless):
+        def complete(self, messages, tools=None):
+            with Session(engine) as session:
+                attempt = session.get(Attempt, "a")
+                attempt.status, attempt.result = "done", "{}"
+                session.commit()
+            return super().complete(messages, tools)
+
+    assert run_next(engine, OtherServerFinishesFirst(FINISH))
+    with Session(engine) as session:
+        assert session.get(Attempt, "a").result == "{}"
+        assert session.scalar(text("SELECT count(*) FROM events")) == 0
+
+
+def test_invalid_characters_from_the_model_can_be_saved_and_shown(url):
+    with TestClient(create_app(Endless(("finish", {"message": "a\ud800b\0"})), url)) as client:
+        assert play(client)["result"]["final_message"] == "a?b\0"
+
+
+def test_a_hosted_postgres_address_uses_the_installed_driver():
+    engine = make_engine("postgresql://user:pw@host.example/db?sslmode=require")
+    assert (engine.dialect.name, engine.dialect.driver) == ("postgresql", "psycopg")
+
+
+def test_refuses_to_lose_data_on_render(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(SystemExit):
+        create_app(Endless(FINISH))
 
 
 def test_editing_an_old_event_breaks_the_chain(client, url, tmp_path):
