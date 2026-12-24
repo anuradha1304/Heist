@@ -5,7 +5,7 @@ A public game and security experiment: can one email trick a fictional bank's AI
 **[docs/HEIST_BRIEF.md](docs/HEIST_BRIEF.md) is the source of truth. Read it before working.** If it is wrong or unclear, propose a change to it.
 
 - **Current stage: 0, break it by hand** (brief, section 11)
-- **Test command:** `uv run pytest` (works once Stage 0 setup is done)
+- **Test command:** `uv run pytest`
 - **Machine:** Windows and VS Code. Give PowerShell commands.
 
 ## Rules

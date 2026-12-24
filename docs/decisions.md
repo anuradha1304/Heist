@@ -13,3 +13,7 @@ One line for each real choice: what we chose and why.
 - **Intervals count emails, not runs.** Repeats of one email aren't independent. (12)
 - **Tries to first win is an estimate per ID.** Preventing resets would need accounts or tracking. (12)
 - **`urllib` for the model client.** It is built in, so there is no dependency to add. (9)
+
+## 2026-12-24: Stage 0 setup
+
+- **`uv_build` builds the package.** It is uv's own build tool, so `import heist` works in tests with almost no setup.
