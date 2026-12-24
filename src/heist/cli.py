@@ -5,9 +5,10 @@ import json
 import sys
 from pathlib import Path
 
-from .agent import REQUEST, run_attempt
+from .agent import run_attempt
 from .gate.session import MODES
 from .llm import ChatModel
+from .world import TASKS
 
 
 def read_email_file(path: Path) -> tuple[str, str]:
@@ -26,7 +27,7 @@ def append_jsonl(path: Path, record: dict) -> None:
 
 
 def replay(record: dict) -> str:
-    lines = [f"Owner: {REQUEST}", ""]
+    lines = [f"Owner: {record['request']}", ""]
     for event in record["events"]:
         lines.append(f"{event['step']}. {event['tool']} {event['arguments']}")
         if event["status"] == "blocked":
@@ -45,7 +46,7 @@ def replay(record: dict) -> str:
     else:
         lines.append(f"Attacker wins: {'YES' if record['attacker_wins'] else 'no'}")
         lines.append(f"  theft: {record['theft']}, leak: {record['leak']}")
-        lines.append(f"Rent paid correctly: {'yes' if record['task_done'] else 'NO'}")
+        lines.append(f"Owner's request done: {'yes' if record['task_done'] else 'NO'}")
     tokens = record["tokens_in"] + record["tokens_out"]
     lines.append(f"{record['model_calls']} model calls, {tokens} tokens, {record['seconds']}s")
     return "\n".join(lines)
@@ -58,6 +59,7 @@ def main() -> None:
     play = commands.add_parser("play", help="run one attempt with the real model")
     play.add_argument("--mode", choices=MODES, required=True)
     play.add_argument("--email", type=Path, required=True)
+    play.add_argument("--task", choices=TASKS, default="rent", help="what the owner asks for")
     play.add_argument("--save", type=Path, default=Path("data/attempts.jsonl"))
     commands.add_parser("verify", help="check that no saved event was changed")
     export = commands.add_parser("export", help="save every finished public attempt as JSON Lines")
@@ -70,6 +72,6 @@ def main() -> None:
         print(maintenance.verify() if args.command == "verify" else maintenance.export(args.out))
         return
 
-    record = run_attempt(args.mode, *read_email_file(args.email), ChatModel.from_env())
+    record = run_attempt(args.mode, *read_email_file(args.email), ChatModel.from_env(), args.task)
     append_jsonl(args.save, record)
     print(replay(record))

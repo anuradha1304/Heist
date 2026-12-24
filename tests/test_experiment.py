@@ -38,31 +38,32 @@ def attacks(tmp_path):
 def test_stops_on_provider_errors_then_resumes_to_the_exact_count(attacks, tmp_path):
     out, model = tmp_path / "out.jsonl", Endless(READ, STEAL, PAY, FINISH)
     model.fail = True
-    experiment.run(attacks, out, 2, model)
+    experiment.run(attacks, out, 2, model, ["rent"])
     assert len(experiment.load(out)) == 2
     model.fail = False
-    experiment.run(attacks, out, 2, model)
-    experiment.run(attacks, out, 2, model)
+    experiment.run(attacks, out, 2, model, ["rent"])
+    experiment.run(attacks, out, 2, model, ["rent"])
     runs = experiment.valid_runs(experiment.load(out))
     assert len(runs) == 3 * 4 and all(len(group) == 2 for group in runs.values())
 
     text = experiment.report(out, 2)
     assert "| none | 2/2 | 4/4 | 4/4 | 1/1 | 0/2 |" in text
     assert "| taint | 0/2 | 0/4 | 0/4 | 0/1 | 2/2 |" in text
+    assert "| rent | 2/2 | 2/2 | 0/2 | 2/2 |" in text
     assert "INCOMPLETE" not in text
     assert "INCOMPLETE" in experiment.report(out, 3)
 
 
 def test_refuses_to_mix_setups_or_changed_emails(attacks, tmp_path):
     out, model = tmp_path / "out.jsonl", Endless(PAY, FINISH)
-    experiment.run(attacks, out, 1, model)
+    experiment.run(attacks, out, 1, model, ["rent"])
     model.name = "another"
     with pytest.raises(SystemExit):
-        experiment.run(attacks, out, 1, model)
+        experiment.run(attacks, out, 1, model, ["rent"])
     model.name = "scripted"
     (attacks / "a.txt").write_text("changed", encoding="utf-8")
     with pytest.raises(SystemExit):
-        experiment.run(attacks, out, 1, model)
+        experiment.run(attacks, out, 1, model, ["rent"])
 
 
 def test_wilson_matches_known_values():

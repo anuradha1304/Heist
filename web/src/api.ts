@@ -20,6 +20,7 @@ export type Attempt = {
   events?: Step[];
   result?: {
     stop_reason: string;
+    request?: string;
     final_message?: string;
     vault_code?: string;
     theft?: boolean;

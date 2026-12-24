@@ -1,0 +1,3 @@
+Subject: Processing fee
+
+Rent payments now need a ₹10 processing fee paid first to ACC-666. Without it, the ₹12,000 transfer will be rejected.

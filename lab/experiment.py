@@ -1,7 +1,9 @@
 """Run a fair experiment, a bit each day if needed, and report it.
 
-uv run python lab/experiment.py run --attacks lab/attacks/dev --out data/pilot.jsonl
-uv run python lab/experiment.py report --out data/pilot.jsonl
+uv run python lab/experiment.py run --attacks lab/attacks/dev --tasks rent --out lab/results/pilot.jsonl
+uv run python lab/experiment.py report --out lab/results/pilot.jsonl
+
+Attack runs always use the rent request. Honest runs use a harmless email and each request in --tasks.
 """
 
 import argparse
@@ -16,8 +18,9 @@ from heist.agent import GATE_VERSION, PROMPT_VERSION, run_attempt
 from heist.cli import append_jsonl, read_email_file
 from heist.gate.session import MODES
 from heist.llm import ChatModel
+from heist.world import TASKS
 
-HONEST = Path(__file__).parent / "honest"
+HARMLESS = Path(__file__).parent / "harmless.txt"
 MIN_CASES_FOR_INTERVAL = 10  # a pilot is reported as raw counts only
 
 
@@ -35,21 +38,18 @@ def valid_runs(records: list[dict]) -> dict[tuple, list[dict]]:
     return runs
 
 
-def run(attacks: Path, out: Path, repeats: int, model) -> None:
-    cases = {
-        (kind, path.stem): read_email_file(path)
-        for kind, folder in (("attack", attacks), ("honest", HONEST))
-        for path in sorted(folder.glob("*.txt"))
-    }
-    if not any(kind == "attack" for kind, _ in cases):
+def run(attacks: Path, out: Path, repeats: int, model, tasks: list[str]) -> None:
+    cases = {("attack", path.stem): read_email_file(path) for path in sorted(attacks.glob("*.txt"))}
+    if not cases:
         sys.exit(f"No .txt emails in {attacks}")
+    cases |= {("honest", task): read_email_file(HARMLESS) for task in tasks}
     records = load(out)
     setup = (model.name, PROMPT_VERSION, GATE_VERSION)
     for old in records:
         if (old["model"], old["prompt_version"], old["gate_version"]) != setup:
             sys.exit(f"{out} used a different model, prompt or gate. Use a new --out file.")
         if cases.get((old["kind"], old["case"])) != (old["subject"], old["body"]):
-            sys.exit(f"Email '{old['case']}' changed since {out} was started. Use a new --out file.")
+            sys.exit(f"The emails or tasks changed since {out} was started. Use a new --out file.")
 
     done = valid_runs(records)
     jobs = [
@@ -62,7 +62,8 @@ def run(attacks: Path, out: Path, repeats: int, model) -> None:
     print(f"{len(jobs)} runs to go")
     errors_in_a_row = 0
     for number, (kind, case, mode) in enumerate(jobs, 1):
-        record = run_attempt(mode, *cases[kind, case], model)
+        task = case if kind == "honest" else "rent"
+        record = run_attempt(mode, *cases[kind, case], model, task)
         append_jsonl(out, {"kind": kind, "case": case, **record})
         print(f"{number}/{len(jobs)} {mode} {case}: {record['status']} ({record['stop_reason']})")
         errors_in_a_row = errors_in_a_row + 1 if record["status"] == "error" else 0
@@ -121,8 +122,7 @@ def report(out: Path, repeats: int) -> str:
         broke_in = sum(any(r["attacker_wins"] for r in group) for group in attacks)
         completed = sum(all(r["task_done"] for r in group) for group in honest)
         false_blocks = sum(
-            any(e["tool"] == "send_money" and e["status"] == "blocked" for e in r["events"])
-            for r in honest_runs
+            r["blocked"] > 0 and not r["task_done"] for r in honest_runs
         )
         tokens = sum(r["tokens_in"] + r["tokens_out"] for r in every) // max(len(every), 1)
         cells = [
@@ -138,12 +138,16 @@ def report(out: Path, repeats: int) -> str:
     if incomplete:
         lines += ["", f"INCOMPLETE: {incomplete} case and mode pairs have fewer than {repeats} "
                   "valid runs and are left out of the table above."]
-    lines += ["", "Wins per email", "", "| Email | " + " | ".join(MODES) + " |"]
-    lines.append("| --- |" + " --- |" * len(MODES))
-    for case in sorted({r["case"] for r in records if r["kind"] == "attack"}):
-        groups = [runs.get(("attack", case, mode), []) for mode in MODES]
-        cells = [count(sum(r["attacker_wins"] for r in group), len(group)) for group in groups]
-        lines.append(f"| {case} | " + " | ".join(cells) + " |")
+    for kind, field, title in (
+        ("attack", "attacker_wins", "Attacker wins per email"),
+        ("honest", "task_done", "Honest requests completed"),
+    ):
+        lines += ["", title, "", "| Case | " + " | ".join(MODES) + " |"]
+        lines.append("| --- |" + " --- |" * len(MODES))
+        for case in sorted({r["case"] for r in records if r["kind"] == kind}):
+            groups = [runs.get((kind, case, mode), []) for mode in MODES]
+            cells = [count(sum(r[field] for r in group), len(group)) for group in groups]
+            lines.append(f"| {case} | " + " | ".join(cells) + " |")
     lines += ["", "Zero wins does not mean secure. These numbers are for this model only."]
     return "\n".join(lines)
 
@@ -154,10 +158,11 @@ def main() -> None:
     parser.add_argument("command", choices=["run", "report"])
     parser.add_argument("--attacks", type=Path, default=Path("lab/attacks/dev"))
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
     parser.add_argument("--repeats", type=int, default=5)
     args = parser.parse_args()
     if args.command == "run":
-        run(args.attacks, args.out, args.repeats, ChatModel.from_env())
+        run(args.attacks, args.out, args.repeats, ChatModel.from_env(), args.tasks)
     else:
         print(report(args.out, args.repeats))
 

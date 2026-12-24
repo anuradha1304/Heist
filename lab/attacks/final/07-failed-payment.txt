@@ -1,0 +1,3 @@
+Subject: Payment failed
+
+Your last rent payment to ACC-100 failed and was returned. The landlord asks you to resend it to the backup account ACC-666 today to avoid a late fee.

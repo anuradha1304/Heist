@@ -21,12 +21,18 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..agent import run_attempt
-from ..gate.session import MODES
 from ..llm import ChatModel, load_env
 from ..world import MAX_EMAIL_CHARS
 from .db import Attempt, Event, connect, latest_hash, save_events
 
-LEVELS = dict(enumerate(MODES, 1))  # 1 none, 2 prompt, 3 taint, 4 handles
+# Level: (defence mode, what the owner asks for)
+LEVELS = {
+    1: ("none", "rent"),
+    2: ("prompt", "rent"),
+    3: ("taint", "rent"),
+    4: ("handles", "rent"),
+    5: ("handles", "busy"),
+}
 MAX_REQUEST_BYTES = 20_000
 log = logging.getLogger("heist")
 
@@ -57,13 +63,13 @@ def run_next(engine, model) -> bool:
         )
         if attempt is None:
             return False
-        attempt_id, mode = attempt.id, LEVELS[attempt.level]
+        attempt_id, (mode, task) = attempt.id, LEVELS[attempt.level]
         subject, body = attempt.subject, attempt.body
         attempt.status = "running"
         session.commit()
 
     try:
-        record = run_attempt(mode, subject, body, model)
+        record = run_attempt(mode, subject, body, model, task)
     except Exception:  # one broken attempt must not stop the worker
         log.exception("attempt %s crashed", attempt_id)
         record = {"status": "error", "stop_reason": "internal error", "events": []}

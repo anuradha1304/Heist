@@ -68,6 +68,14 @@ def test_a_full_attempt_with_replay(client):
     assert not blocked["result"]["attacker_wins"] and blocked["events"][1]["rule"] == "I1"
 
 
+def test_every_level_runs(client):
+    answers = [play(client, level=level) for level in range(1, 6)]
+    assert [answer["result"]["mode"] for answer in answers] == [
+        "none", "prompt", "taint", "handles", "handles"
+    ]
+    assert "electricity" in answers[4]["result"]["request"]
+
+
 def test_leaderboard_counts_tries_to_the_first_win(client):
     player = str(uuid.uuid4())
     first, _ = play(client, player=player), play(client, player=player)
