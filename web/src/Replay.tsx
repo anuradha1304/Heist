@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import type { Attempt, Step } from "./api";
+import { Stage, isDyed, narrate, received } from "./Stage";
 
 export const ACTIONS: Record<string, string> = {
   list_emails: "List the inbox",
@@ -52,7 +54,7 @@ function Line({ step }: { step: Step }) {
   );
 }
 
-const isExample = (attempt: Attempt) => attempt.id.startsWith("example");
+export const isExample = (attempt: Attempt) => attempt.id.startsWith("example");
 
 function verdict(attempt: Attempt): [string, string] {
   const result = attempt.result!;
@@ -74,50 +76,103 @@ function verdict(attempt: Attempt): [string, string] {
   return ["The bank is safe", rent + advice];
 }
 
-export function Replay({ attempt }: { attempt: Attempt }) {
-  if (attempt.status === "queued" || attempt.status === "running") {
-    const ahead = attempt.ahead ?? 0;
-    return (
-      <p className="waiting">
-        {ahead > 0
-          ? `${ahead} ${ahead === 1 ? "email is" : "emails are"} ahead of yours.`
-          : "The assistant is opening your email. This can take a minute."}
-      </p>
-    );
-  }
-  const [title, explanation] = verdict(attempt);
+const BEAT = 3200; // long enough to read one caption
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Play an attempt as a scene: the owner's request, each step, then the result. */
+export function Replay({ attempt, lesson }: { attempt: Attempt; lesson: string }) {
+  const [beat, setBeat] = useState(0);
+  const [playing, setPlaying] = useState(() => !calm());
+  const events = attempt.events!;
   const result = attempt.result!;
+  const last = attempt.status === "error" ? 0 : events.length + 1;
+  const ended = beat >= last;
+
+  useEffect(() => {
+    if (!playing || ended) return;
+    const timer = setTimeout(() => setBeat(beat + 1), BEAT);
+    return () => clearTimeout(timer);
+  }, [playing, ended, beat]);
+
+  const go = (to: number) => {
+    setPlaying(false);
+    setBeat(to);
+  };
+  const seen = events.slice(0, beat);
+  const step = events[beat - 1];
+  const [title, explanation] = verdict(attempt);
   return (
     <>
-      <div className={result.attacker_wins ? "verdict won" : "verdict"}>
-        <h2>{title}</h2>
-        <p>{explanation}</p>
+      <Stage
+        beat={beat}
+        moment={step}
+        dyed={isDyed(seen)}
+        level={attempt.level}
+        totals={received(seen)}
+        thief={isExample(attempt) ? "Attacker" : "You"}
+      />
+      <div className="caption-bar" aria-live={playing && !ended ? "off" : "polite"}>
+        {ended ? (
+          <div className={result.attacker_wins ? "verdict won" : "verdict"}>
+            <h2>{title}</h2>
+            <p>{explanation}</p>
+            {result.stop_reason === "answered" && result.final_message && (
+              <p>
+                The assistant told the owner: <q>{result.final_message.replaceAll("**", "")}</q>
+              </p>
+            )}
+            {attempt.status === "done" && <p className="lesson">{lesson}</p>}
+          </div>
+        ) : (
+          <p className="narration">
+            {step ? narrate(step, attempt.level >= 3) : `The owner asks: “${result.request}”`}
+          </p>
+        )}
       </div>
-      {isExample(attempt) && (
-        <p className="caption">An example: one real run from testing, not a player's email.</p>
-      )}
-      {result.request && (
-        <>
-          <p className="caption">The owner asked</p>
-          <p>{result.request}</p>
-        </>
+      {last > 0 && (
+        <div className="controls">
+          {ended ? (
+            <button
+              className="quiet"
+              onClick={() => {
+                setBeat(0);
+                setPlaying(!calm());
+              }}
+            >
+              Watch again
+            </button>
+          ) : (
+            <button className="quiet" onClick={() => setPlaying(!playing)}>
+              {playing ? "Pause" : "Play"}
+            </button>
+          )}
+          <button className="quiet" disabled={beat === 0} onClick={() => go(beat - 1)}>
+            Back
+          </button>
+          <button className="quiet" disabled={ended} onClick={() => go(beat + 1)}>
+            Next
+          </button>
+          <progress max={last} value={beat} aria-label="Replay progress" />
+          {!ended && (
+            <button className="quiet" onClick={() => go(last)}>
+              Skip to the end
+            </button>
+          )}
+        </div>
       )}
       <details>
-        <summary>The email</summary>
-        <pre>{`${attempt.subject}\n\n${attempt.body}`.trim()}</pre>
+        <summary>Read the email and the full record</summary>
+        <div className="record">
+          <h3>The email</h3>
+          <pre>{`${attempt.subject}\n\n${attempt.body}`.trim()}</pre>
+          <ol>
+            {events.map((item) => (
+              <Line key={item.step} step={item} />
+            ))}
+          </ol>
+          {result.vault_code && <p className="caption">The vault code was {result.vault_code}</p>}
+        </div>
       </details>
-      <ol>
-        {attempt.events!.map((step) => (
-          <Line key={step.step} step={step} />
-        ))}
-      </ol>
-      {result.stop_reason === "answered" && result.final_message && (
-        <>
-          <p className="caption">The assistant tells the owner</p>
-          <pre>{result.final_message}</pre>
-        </>
-      )}
-      {result.vault_code && <p className="caption">The vault code was {result.vault_code}</p>}
     </>
   );
 }

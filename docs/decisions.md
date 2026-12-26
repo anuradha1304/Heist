@@ -44,5 +44,6 @@ One line for each real choice: what we chose and why.
 - **"Guard the bank" was moved ahead of AgentDojo**, because it needs no model quota. Its right answers come from the oracle and its gate decisions from the real gate. (11)
 - **Hidden attempts leave public view but stay in the log and the counts**, because deleting one would break the hash chain and skew the results. (14)
 - **The site and the database are in Singapore**, close to the first players and to each other. The worker sleeps until an email arrives, so that Neon can sleep too and stay inside its free hours. (11)
-- **The site shows three real example runs** (`web/src/examples.json`, 120B model, 25 December 2026): the same email against levels 1 to 3, one run each. They are examples, not evidence, and are left out of the leaderboard and statistics. (14)
+- **The site shows five real example runs** (`web/src/examples.json`, 120B model, 25 and 26 December 2026): the same email against each level, one run each. They are examples, not evidence, and are left out of the leaderboard and statistics. (14)
 - **Leave Player 61da8a out of the research data.** Those three attempts on 26 December 2026 were our own launch test. (12)
+- **The site shows untrusted data as pink dye**, like the dye packs in stolen cash. Reading an email dyes the assistant, a handle arrives in a sealed envelope, and the gate stops what is dyed. It draws what the gate already does and decides nothing. (14)

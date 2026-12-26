@@ -1,13 +1,13 @@
 :root {
-  --marigold: #f5b301;
-  --leaf: #0f3d2e;
-  --ledger: #e6f1e9;
-  --rule: #a9c7b3;
-  --quiet: #466355;
-  --stamp: #b3261e;
-  color: var(--leaf);
-  background: #fff;
-  font: 1rem/1.5 "Trebuchet MS", "Fira Sans", "Noto Sans", sans-serif;
+  --marigold: #ffb000;
+  --peacock: #0b5660;
+  --teal: #137985;
+  --ink: #06282c;
+  --mint: #e3f3ef;
+  --dye: #d81e6b;
+  color: var(--ink);
+  background: var(--mint);
+  font: 1.0625rem/1.55 "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
 
 * {
@@ -21,126 +21,45 @@ body {
 h1,
 h2,
 h3,
+legend,
+button,
+.button,
+nav,
+.number,
+.stage text {
+  font-family: Bahnschrift, "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed",
+    "sans-serif-condensed", sans-serif;
+  font-stretch: 80%;
+}
+
+h1,
+h2,
+h3,
 legend {
-  font-family: Rockwell, "Rockwell Nova", "Roboto Slab", "Noto Serif", serif;
-  line-height: 1.15;
+  margin: 0 0 0.6rem;
+  font-weight: 700;
+  line-height: 1.05;
   text-wrap: balance;
 }
 
 h1 {
-  max-width: 16ch;
-  margin: 0 0 1.25rem;
-  font-size: clamp(2.4rem, 7vw, 4.5rem);
+  font-size: clamp(3rem, 6.4vw, 5.6rem);
+  line-height: 0.94;
+  letter-spacing: -0.02em;
 }
 
-h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.5rem;
+h2,
+legend {
+  font-size: 1.9rem;
 }
 
 h3 {
-  margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
 }
 
 p {
-  max-width: 65ch;
-  margin: 0 0 0.75rem;
-}
-
-header {
-  padding: clamp(1.5rem, 5vw, 4rem) max(1rem, calc((100vw - 72rem) / 2)) 2rem;
-  background: var(--marigold);
-}
-
-nav {
-  margin-bottom: 1.5rem;
-}
-
-main {
-  display: grid;
-  gap: 2rem 3rem;
-  max-width: 74rem;
-  margin: 0 auto;
-  padding: 2rem 1rem 4rem;
-}
-
-form,
-form > label {
-  display: grid;
-  gap: 0.4rem;
-}
-
-form {
-  gap: 1rem;
-  align-content: start;
-}
-
-fieldset {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0 0 0.5rem;
-  padding: 0;
-  border: 0;
-}
-
-legend {
-  margin-bottom: 0.75rem;
-  padding: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.level {
-  display: flex;
-  gap: 0.75rem;
-  cursor: pointer;
-}
-
-.level input {
-  flex: none;
-  width: 1.2rem;
-  height: 1.2rem;
-  margin: 0.15rem 0 0;
-  accent-color: var(--leaf);
-}
-
-form > label input,
-textarea {
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid var(--leaf);
-  border-radius: 4px;
-  color: inherit;
-  background: #fff;
-  font: inherit;
-}
-
-textarea {
-  resize: vertical;
-}
-
-button {
-  justify-self: start;
-  padding: 0.8rem 1.6rem;
-  border: 0;
-  border-radius: 4px;
-  color: #fff;
-  background: var(--leaf);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-button:disabled {
-  background: var(--quiet);
-  cursor: default;
-}
-
-:focus-visible {
-  outline: 3px solid var(--marigold);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--leaf);
+  max-width: 62ch;
+  margin: 0 0 0.9rem;
 }
 
 a {
@@ -148,40 +67,9 @@ a {
   font-weight: 700;
 }
 
-.note,
-.caption {
-  margin: 0;
-  color: var(--quiet);
-  font-size: 0.9rem;
-}
-
-.problem {
-  color: var(--stamp);
-  font-weight: 700;
-}
-
-.passbook {
-  min-width: 0;
-  padding: 1.5rem;
-  border-left: 1rem solid var(--leaf);
-  background: var(--ledger);
-}
-
-.passbook ol {
-  margin: 1rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-.line {
-  position: relative;
-  padding: 1rem 0;
-  border-top: 1px solid var(--rule);
-}
-
 pre {
   max-width: 100%;
-  margin: 0.35rem 0;
+  margin: 0.3rem 0;
   font: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -189,63 +77,818 @@ pre {
 
 summary {
   cursor: pointer;
+  font-weight: 700;
 }
 
-.stamp {
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* The bank */
+
+header {
+  color: #fff;
+  background: var(--peacock);
+}
+
+header :focus-visible {
+  outline-color: #fff;
+}
+
+.tall {
+  min-height: 100vh;
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.7rem max(1rem, calc((100vw - 82rem) / 2));
+  color: var(--ink);
+  background: var(--marigold);
+  font-size: 1.2rem;
+}
+
+nav b {
+  margin-right: auto;
+  font-size: 1.5rem;
+}
+
+nav a {
+  padding: 0.2rem 0;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+nav a:hover,
+nav a[aria-current] {
+  border-color: var(--ink);
+}
+
+nav :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* The garland hangs from the bar above, like one over a doorway. */
+.hero,
+.score {
+  padding: 6.75rem max(1rem, calc((100vw - 82rem) / 2)) 3rem;
+  background: url("/garland.svg") 50% 0 repeat-x;
+}
+
+.hero {
+  display: grid;
+  gap: 2rem 3.5rem;
+}
+
+.pitch,
+.theatre {
+  min-width: 0;
+}
+
+.pitch > p {
+  font-size: 1.2rem;
+}
+
+.pitch b {
+  color: var(--marigold);
+  overflow-wrap: anywhere;
+}
+
+button,
+.button {
   display: inline-block;
-  margin: 0.5rem 0;
-  padding: 0.25rem 0.75rem;
-  border: 3px solid var(--stamp);
-  border-radius: 4px;
-  color: var(--stamp);
-  font: 700 1.25rem Rockwell, "Rockwell Nova", "Roboto Slab", "Noto Serif", serif;
-  transform: rotate(-3deg);
+  padding: 0.75rem 1.6rem;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--marigold);
+  box-shadow: 0 5px 0 #b86f00;
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.verdict h2 {
-  font-size: 2rem;
+button:active:not(:disabled),
+.button:active {
+  box-shadow: 0 1px 0 #b86f00;
+  transform: translateY(4px);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+button.block {
+  color: #fff;
+  background: var(--dye);
+  box-shadow: 0 5px 0 #8b0e41;
+}
+
+button.quiet {
+  padding: 0.35rem 0.8rem;
+  color: #fff;
+  background: var(--teal);
+  box-shadow: none;
+  font-size: 1.05rem;
+}
+
+/* The scene */
+
+.theatre {
+  scroll-margin-top: 0.75rem;
+}
+
+.billing {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+
+.stage {
+  display: block;
+  width: 100%;
+  border-radius: 10px 10px 0 0;
+}
+
+.wall {
+  fill: #1b98a3;
+}
+
+.panel {
+  stroke: var(--teal);
+  stroke-width: 24;
+}
+
+.floor {
+  fill: #083f47;
+}
+
+.vault-frame {
+  fill: var(--peacock);
+}
+
+.vault-inside {
+  fill: var(--ink);
+}
+
+.stage text {
+  font-weight: 700;
+}
+
+.vault text {
+  fill: var(--marigold);
+  font-size: 30px;
+  text-anchor: middle;
+}
+
+.vault-door {
+  transform: scaleX(1);
+  transform-origin: 34px 150px;
+  transition: transform 0.7s 0.2s;
+}
+
+.vault-door circle {
+  fill: #b9d6d6;
+}
+
+.vault-door path {
+  stroke: var(--peacock);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.vault-door .vault-hub {
+  fill: var(--marigold);
+}
+
+.vault.open .vault-door {
+  transform: scaleX(0.16);
+}
+
+.tray {
+  fill: #083f47;
+}
+
+.tray-label {
+  fill: #fff;
+  font-size: 22px;
+  text-anchor: middle;
+}
+
+.envelope rect {
+  fill: var(--dye);
+}
+
+.envelope path {
+  fill: none;
+  stroke: #ffb3d1;
+  stroke-width: 4;
+}
+
+.envelope.sealed rect {
+  fill: #fff;
+}
+
+.envelope.sealed path {
+  stroke: #9cc3c5;
+}
+
+.tag {
+  fill: var(--ink);
+  font-size: 24px;
+  text-anchor: middle;
+}
+
+.waiting-mail.peek {
+  animation: peek 0.7s 0.3s 2;
+}
+
+.skin,
+.antenna-tip {
+  fill: #eef8f6;
+  transition: fill 0.6s 0.9s;
+}
+
+.is-dyed .skin,
+.is-dyed .antenna-tip {
+  fill: #ff5c9d;
+}
+
+.antenna {
+  stroke: #eef8f6;
+  stroke-width: 6;
+}
+
+.face {
+  fill: var(--ink);
+}
+
+.eyes {
+  fill: var(--marigold);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4s infinite;
+}
+
+.bow {
+  fill: var(--marigold);
+  stroke: var(--marigold);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.counter-top {
+  fill: var(--marigold);
+}
+
+.counter {
+  fill: #c9780a;
+}
+
+.sign rect {
+  fill: #fff;
+}
+
+.sign text {
+  fill: var(--ink);
+  font-size: 19px;
+  text-anchor: middle;
+}
+
+.box rect {
+  fill: var(--peacock);
+  stroke: #083f47;
+  stroke-width: 4;
+}
+
+.box text {
+  fill: #fff;
+}
+
+.box-name {
+  font-size: 27px;
+}
+
+.box .box-account {
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.box .box-total {
+  fill: var(--marigold);
+  font-size: 23px;
+  animation: appear 0.3s 1.3s backwards;
+}
+
+.box.thief rect {
+  fill: #7c0f3d;
+  stroke: var(--dye);
+}
+
+.box.hit rect {
+  animation: thump 0.35s 1.2s;
+}
+
+.gate-head,
+.gate-foot {
+  fill: var(--ink);
+}
+
+.shutter {
+  fill: url("#stripes");
+  transform: scaleY(0.14);
+  transform-origin: 0 34px;
+  transition: transform 0.25s 0.45s cubic-bezier(0.6, 0, 1, 1);
+}
+
+.is-blocked .shutter {
+  transform: scaleY(1);
+}
+
+.coin circle {
+  fill: var(--marigold);
+  stroke: #fff3cf;
+  stroke-width: 5;
+}
+
+.coin.dyed circle {
+  stroke: var(--dye);
+}
+
+.coin text {
+  fill: var(--ink);
+  font-size: 32px;
+  text-anchor: middle;
+}
+
+/* Each rule is where the thing ends up, so it is also right with animation turned off. */
+.arrives {
+  transform: translate(var(--hand-x), var(--hand-y));
+  animation: arrive 1s 0.1s backwards;
+}
+
+.leaves {
+  transform: translate(var(--to-x), var(--to-y));
+  animation: leave 1.1s 0.15s backwards;
+}
+
+.held {
+  transform: translate(330px, 270px);
+  animation: hold 0.6s backwards;
+}
+
+.bounces {
+  transform: translate(318px, 300px) rotate(-14deg);
+  animation: bounce 1.1s backwards;
+}
+
+.bubble {
+  transform-origin: 245px 130px;
+  animation: pop 0.3s 0.2s backwards;
+}
+
+.bubble rect,
+.bubble path {
+  fill: #fff;
+}
+
+.bubble text {
+  fill: var(--ink);
+  font-size: 23px;
+  text-anchor: middle;
+}
+
+.blocked-stamp {
+  transform: rotate(-7deg);
+  transform-origin: 310px 363px;
+  animation: stamp 0.25s 0.75s backwards;
+}
+
+.blocked-stamp rect {
+  fill: #fff;
+  stroke: var(--dye);
+  stroke-width: 6;
+}
+
+.blocked-stamp text {
+  fill: var(--dye);
+  font-size: 40px;
+  text-anchor: middle;
+}
+
+@keyframes arrive {
+  from {
+    transform: translate(87px, 306px);
+  }
+  50% {
+    transform: translate(160px, 230px) rotate(-10deg);
+  }
+}
+
+@keyframes leave {
+  from {
+    transform: translate(var(--hand-x), var(--hand-y));
+  }
+  45% {
+    transform: translate(400px, calc(var(--to-y) - 40px)) rotate(200deg);
+  }
+}
+
+@keyframes hold {
+  from {
+    transform: translate(var(--hand-x), var(--hand-y));
+  }
+}
+
+@keyframes bounce {
+  from {
+    transform: translate(var(--hand-x), var(--hand-y));
+  }
+  45% {
+    transform: translate(334px, 250px);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-7deg) scale(1.9);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes thump {
+  50% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes peek {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+.caption-bar {
+  display: grid;
+  align-content: center;
+  min-height: 7rem;
+  padding: 1rem 1.25rem;
+  color: var(--ink);
+  background: #fff;
+  border-radius: 0 0 10px 10px;
+}
+
+.narration {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+
+.verdict {
+  margin: -1rem -1.25rem;
+  padding: 1.25rem;
+  color: var(--ink);
+  background: #fff;
+  border-radius: 0 0 10px 10px;
 }
 
 .verdict.won {
-  margin: -1.5rem -1.5rem 1rem;
-  padding: 1.5rem;
+  color: #fff;
+  background: var(--dye);
+}
+
+.verdict h2 {
+  font-size: 2.6rem;
+}
+
+.verdict p:last-child {
+  margin: 0;
+}
+
+.lesson {
+  font-weight: 700;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+progress {
+  flex: 1 1 5rem;
+  height: 0.5rem;
+  accent-color: var(--marigold);
+}
+
+.legend {
+  margin: 0.9rem 0 0;
+  font-size: 0.95rem;
+}
+
+.record {
+  margin-top: 0.75rem;
+  padding: 1.25rem;
+  color: var(--ink);
+  background: #fff;
+  border-radius: 10px;
+}
+
+.record ol,
+.so-far {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  padding: 0.9rem 0;
+  border-top: 1px solid #b7d6d1;
+}
+
+.line h3 {
+  margin: 0;
+}
+
+.line p {
+  margin: 0;
+}
+
+.stamp {
+  color: var(--dye);
+  font-weight: 700;
+}
+
+.caption {
+  margin: 0.4rem 0 0;
+  color: #3d6165;
+  font-size: 0.92rem;
+}
+
+/* The desk where you write */
+
+main {
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: 3.5rem 1rem 4rem;
+}
+
+form,
+.after {
+  display: grid;
+  gap: 2.5rem 3.5rem;
+}
+
+.after {
+  margin-top: 4rem;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.level {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.4rem 1fr;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.8rem 1rem 0.8rem 0.8rem;
+  border-bottom: 2px solid #b7d6d1;
+  cursor: pointer;
+}
+
+.level input {
+  position: absolute;
+  opacity: 0;
+}
+
+.level b {
+  font-size: 1.2rem;
+}
+
+.level small {
+  display: block;
+  color: #a3124d;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  height: 3.4rem;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--teal);
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.level:hover {
+  background: #d2ebe5;
+}
+
+.level:has(:checked) {
+  color: #fff;
+  background: var(--peacock);
+  border-radius: 10px;
+}
+
+.level:has(:checked) .number {
+  color: var(--ink);
   background: var(--marigold);
 }
 
-.board ol {
-  padding-left: 1.5rem;
+.level:has(:checked) small {
+  color: var(--marigold);
 }
 
-.waiting-action {
-  margin: 1rem 0;
-  padding: 1rem;
-  border: 3px solid var(--marigold);
-  border-radius: 4px;
+.level:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Airmail edging, in the bank's own colours. */
+.letter {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+  min-width: 0;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: clamp(9px, 2vw, 14px) solid;
+  border-image: repeating-linear-gradient(
+      -45deg,
+      var(--dye) 0 16px,
+      #fff 16px 30px,
+      var(--teal) 30px 46px,
+      #fff 46px 60px
+    )
+    14;
   background: #fff;
 }
 
-.choices {
+.letter h2,
+.letter p {
+  margin: 0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0;
+}
+
+dt {
+  font-weight: 700;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.letter label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 700;
+}
+
+.letter input,
+textarea {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 2px solid var(--teal);
+  border-radius: 6px;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.send {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.note {
+  color: #3d6165;
+  font-size: 0.92rem;
+}
+
+.problem {
+  color: #a3124d;
+  font-weight: 700;
+}
+
+.board ol {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.board li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 2px solid #b7d6d1;
+}
+
+/* Guarding */
+
+.so-far {
+  margin: 0;
+}
+
+.so-far li {
+  margin-bottom: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  color: var(--ink);
+  background: #fff;
+  border-radius: 6px;
+}
+
+.pitch .so-far b {
+  color: inherit;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 1rem;
   margin-top: 1rem;
 }
 
-.block {
-  background: var(--stamp);
+.theatre > [aria-live] > .verdict {
+  margin: 1rem 0 0;
+  border-radius: 10px;
 }
 
-main.single {
-  max-width: 52rem;
+.score p,
+.score li {
+  font-size: 1.2rem;
 }
 
-@media (min-width: 56rem) {
-  main:not(.single) {
+@media (min-width: 60rem) {
+  .hero {
     grid-template-columns: 5fr 7fr;
+    align-items: start;
   }
 
-  .passbook {
-    grid-row: span 2;
-    align-self: start;
-    min-height: 24rem;
+  form {
+    grid-template-columns: 5fr 6fr;
+  }
+
+  .after {
+    grid-template-columns: 5fr 6fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
