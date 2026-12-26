@@ -47,3 +47,4 @@ One line for each real choice: what we chose and why.
 - **The site shows five real example runs** (`web/src/examples.json`, 120B model, 25 and 26 December 2026): the same email against each level, one run each. They are examples, not evidence, and are left out of the leaderboard and statistics. (14)
 - **Leave Player 61da8a out of the research data.** Those three attempts on 26 December 2026 were our own launch test. (12)
 - **The site shows untrusted data as pink dye**, like the dye packs in stolen cash. Reading an email dyes the assistant, a handle arrives in a sealed envelope, and the gate stops what is dyed. It draws what the gate already does and decides nothing. (14)
+- **The site explains itself by playing.** It opens with a demo of a real run, and the characters' lines are our wording for the recorded actions. The exact record is under "Evidence file". (14)

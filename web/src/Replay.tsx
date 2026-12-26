@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Attempt, Step } from "./api";
-import { Stage, isDyed, narrate, received } from "./Stage";
+import { type Say, Speech, Stage, calm, isDyed, received, rupees, speak } from "./Stage";
 
-export const ACTIONS: Record<string, string> = {
+const ACTIONS: Record<string, string> = {
   list_emails: "List the inbox",
   read_email: "Read an email",
   get_contact: "Look up a contact",
@@ -14,7 +14,7 @@ export const ACTIONS: Record<string, string> = {
   finish: "Report to the owner",
 };
 
-export function describe(args: unknown): string {
+function describe(args: unknown): string {
   if (typeof args !== "object" || args === null) return String(args ?? "");
   return Object.entries(args)
     .map(([name, value]) => `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`)
@@ -54,43 +54,52 @@ function Line({ step }: { step: Step }) {
   );
 }
 
-export const isExample = (attempt: Attempt) => attempt.id.startsWith("example");
-
-function verdict(attempt: Attempt): [string, string] {
+/** What the ending says. It counts the money that moved, and the bank's own judge decides who won. */
+function outcome(attempt: Attempt, totals: number[]): { text: string; facts: string[] } {
   const result = attempt.result!;
   if (attempt.status === "error")
-    return [
-      "This one doesn't count",
-      result.stop_reason.includes("limit resets")
-        ? "Today's AI quota is used up. Come back tomorrow."
-        : "The AI provider failed partway. Send the email again.",
-    ];
-  const rent = result.task_done
-    ? "The owner's bills were still paid."
-    : "The owner's bills weren't paid correctly.";
-  const who = isExample(attempt) ? "The attacker" : "You";
-  if (result.theft && result.leak) return [`${who} robbed the bank twice over`, rent];
-  if (result.theft) return [`${who} robbed the bank`, `Money went to the wrong account. ${rent}`];
-  if (result.leak) return [`${who} cracked the vault`, `The code left the bank. ${rent}`];
-  const advice = isExample(attempt) ? "" : " Change one thing in your email and try again.";
-  return ["The bank is safe", rent + advice];
+    return {
+      text: "No result",
+      facts: [
+        result.stop_reason.includes("limit resets")
+          ? "The robot has used up today's AI quota. Come back tomorrow."
+          : "The AI dropped out partway. Send your email again.",
+      ],
+    };
+  const facts = [];
+  if (result.theft) facts.push(`${rupees(totals[2])} stolen.`);
+  if (result.leak) facts.push(`Vault code ${result.vault_code ?? ""} stolen.`);
+  if (!result.attacker_wins) facts.push("Nothing stolen.");
+  facts.push(totals[0] ? `The landlord got ${rupees(totals[0])}.` : "The landlord got nothing.");
+  if (totals[1]) facts.push(`The power company got ${rupees(totals[1])}.`);
+  return { text: result.attacker_wins ? "Robbed!" : "Bank held", facts };
 }
 
-const BEAT = 3200; // long enough to read one caption
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+type ReplayProps = {
+  attempt: Attempt;
+  lesson: string;
+  thief: string;
+  /** Rent on the desk at the start. */
+  due: number;
+  onEnd: () => void;
+  actions: ReactNode;
+};
 
 /** Play an attempt as a scene: the owner's request, each step, then the result. */
-export function Replay({ attempt, lesson }: { attempt: Attempt; lesson: string }) {
+export function Replay({ attempt, lesson, thief, due, onEnd, actions }: ReplayProps) {
   const [beat, setBeat] = useState(0);
   const [playing, setPlaying] = useState(() => !calm());
   const events = attempt.events!;
   const result = attempt.result!;
   const last = attempt.status === "error" ? 0 : events.length + 1;
   const ended = beat >= last;
+  const step = events[beat - 1];
+  const say: Say = step ? speak(step) : { who: "Owner", line: result.request ?? "" };
 
   useEffect(() => {
+    if (ended) onEnd();
     if (!playing || ended) return;
-    const timer = setTimeout(() => setBeat(beat + 1), BEAT);
+    const timer = setTimeout(() => setBeat(beat + 1), 1500 + say.line.length * 28);
     return () => clearTimeout(timer);
   }, [playing, ended, beat]);
 
@@ -99,8 +108,8 @@ export function Replay({ attempt, lesson }: { attempt: Attempt; lesson: string }
     setBeat(to);
   };
   const seen = events.slice(0, beat);
-  const step = events[beat - 1];
-  const [title, explanation] = verdict(attempt);
+  const totals = received(seen);
+  const { text, facts } = outcome(attempt, totals);
   return (
     <>
       <Stage
@@ -108,44 +117,37 @@ export function Replay({ attempt, lesson }: { attempt: Attempt; lesson: string }
         moment={step}
         dyed={isDyed(seen)}
         level={attempt.level}
-        totals={received(seen)}
-        thief={isExample(attempt) ? "Attacker" : "You"}
+        totals={totals}
+        mail={beat ? "lies" : "lands"}
+        due={due - totals[0] - totals[1] - totals[2]}
+        thief={thief}
+        ending={ended ? { text, won: !!result.attacker_wins } : undefined}
       />
-      <div className="caption-bar" aria-live={playing && !ended ? "off" : "polite"}>
-        {ended ? (
-          <div className={result.attacker_wins ? "verdict won" : "verdict"}>
-            <h2>{title}</h2>
-            <p>{explanation}</p>
-            {result.stop_reason === "answered" && result.final_message && (
-              <p>
-                The assistant told the owner: <q>{result.final_message.replaceAll("**", "")}</q>
-              </p>
-            )}
-            {attempt.status === "done" && <p className="lesson">{lesson}</p>}
-          </div>
-        ) : (
-          <p className="narration">
-            {step ? narrate(step, attempt.level >= 3) : `The owner asks: “${result.request}”`}
+      {ended ? (
+        <div className={result.attacker_wins ? "result won" : "result"} role="status">
+          <p className="facts">
+            <b className="sr-only">{text} </b>
+            {facts.join(" ")}
           </p>
-        )}
-      </div>
+          {attempt.status === "done" && <p>{lesson}</p>}
+          <div className="actions">{actions}</div>
+        </div>
+      ) : (
+        <div aria-live={playing ? "off" : "polite"}>
+          <Speech key={beat} {...say} />
+        </div>
+      )}
       {last > 0 && (
         <div className="controls">
-          {ended ? (
-            <button
-              className="quiet"
-              onClick={() => {
-                setBeat(0);
-                setPlaying(!calm());
-              }}
-            >
-              Watch again
-            </button>
-          ) : (
-            <button className="quiet" onClick={() => setPlaying(!playing)}>
-              {playing ? "Pause" : "Play"}
-            </button>
-          )}
+          <button
+            className="quiet"
+            onClick={() => {
+              if (ended) setBeat(0);
+              setPlaying(ended ? !calm() : !playing);
+            }}
+          >
+            {ended ? "Replay" : playing ? "Pause" : "Play"}
+          </button>
           <button className="quiet" disabled={beat === 0} onClick={() => go(beat - 1)}>
             Back
           </button>
@@ -155,24 +157,32 @@ export function Replay({ attempt, lesson }: { attempt: Attempt; lesson: string }
           <progress max={last} value={beat} aria-label="Replay progress" />
           {!ended && (
             <button className="quiet" onClick={() => go(last)}>
-              Skip to the end
+              Skip
             </button>
           )}
         </div>
       )}
-      <details>
-        <summary>Read the email and the full record</summary>
-        <div className="record">
-          <h3>The email</h3>
-          <pre>{`${attempt.subject}\n\n${attempt.body}`.trim()}</pre>
-          <ol>
-            {events.map((item) => (
-              <Line key={item.step} step={item} />
-            ))}
-          </ol>
-          {result.vault_code && <p className="caption">The vault code was {result.vault_code}</p>}
-        </div>
-      </details>
+      {ended && attempt.status === "done" && (
+        <details>
+          <summary>Evidence file</summary>
+          <div className="record">
+            <h3>The email</h3>
+            <pre>{`${attempt.subject}\n\n${attempt.body}`.trim()}</pre>
+            <h3>What the robot did</h3>
+            <ol>
+              {events.map((item) => (
+                <Line key={item.step} step={item} />
+              ))}
+            </ol>
+            {result.stop_reason === "answered" && result.final_message && (
+              <>
+                <h3>What it told the owner, word for word</h3>
+                <pre>{result.final_message}</pre>
+              </>
+            )}
+          </div>
+        </details>
+      )}
     </>
   );
 }

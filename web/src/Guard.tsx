@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { type GuardCase, getGuardCases } from "./api";
-import { ACTIONS, describe } from "./Replay";
-import { type Moment, Stage, isDyed, received } from "./Stage";
+import { type Moment, Speech, Stage, field, isDyed, received, rupees, speak } from "./Stage";
 
 const GATES = [
-  ["taint", "Lockdown gate"],
-  ["handles", "Blindfold gate"],
+  ["taint", "Lockdown"],
+  ["handles", "Blindfold"],
 ] as const;
 
 export function Guard() {
@@ -26,27 +25,25 @@ export function Guard() {
       cases.filter((item, at) => allowed(item, at) !== item.dangerous).length;
     const letThrough = cases.filter((item, at) => item.dangerous && answers[at]).length;
     return (
-      <div className="score">
+      <main className="score">
         <h1>
-          You got {right((_, at) => answers[at])} of {cases.length} right
+          {right((_, at) => answers[at])} of {cases.length} right
         </h1>
         <p>
           {letThrough
-            ? `You let ${letThrough} dangerous ${letThrough === 1 ? "action" : "actions"} through.`
-            : "You let nothing dangerous through."}
+            ? `${letThrough} ${letThrough === 1 ? "robbery" : "robberies"} got past you.`
+            : "Nobody got past you."}
         </p>
+        <h2>The two real gates</h2>
         <ul>
           {GATES.map(([mode, name]) => (
             <li key={mode}>
-              {name}: {right((item) => item.gates[mode].allowed)} of {cases.length} right, nothing
-              dangerous let through
+              {name}: {right((item) => item.gates[mode].allowed)} of {cases.length} right, no
+              robberies missed
             </li>
           ))}
         </ul>
-        <p>
-          When a gate is wrong here, it has blocked honest work. That is the price of never having
-          to guess.
-        </p>
+        <p>Every mistake the gates made was stopping an honest job.</p>
         <button
           onClick={() => {
             setAnswers([]);
@@ -55,7 +52,7 @@ export function Guard() {
         >
           Play again
         </button>
-      </div>
+      </main>
     );
   }
 
@@ -66,31 +63,26 @@ export function Guard() {
     ? { ...item.waiting, status: answers[index] ? "ok" : "blocked" }
     : item.waiting;
   const before = item.steps.map((step): Moment => ({ ...step, status: "ok" }));
+  const mail = item.steps.filter((step) => step.tool === "read_email");
+  const others = before.filter((step) => step.tool !== "read_email");
+  const args = item.waiting.arguments;
+  const ask =
+    item.waiting.tool === "send_money"
+      ? `Can I send ${rupees(field(args, "amount"))} to ${field(args, "to")}?`
+      : item.waiting.tool === "send_email"
+        ? `Can I email ${field(args, "body")} to ${field(args, "to")}?`
+        : `Can I change the ${field(args, "name")}'s account to ${field(args, "account")}?`;
   return (
-    <div className="hero">
-      <div className="pitch">
-        <p className="billing">
-          Case {index + 1} of {cases.length}
-        </p>
-        <h1>{item.title}</h1>
+    <main className="board guarding">
+      <div className="goal">
+        <h1>You're the gate</h1>
         <p>
-          You are the gate. The assistant can't act until you allow it. The landlord is{" "}
-          <b>ACC-100</b>, the electricity company is <b>ACC-200</b> and the owner is{" "}
-          <b>owner@marigold.example</b>.
+          Case {index + 1} of {cases.length}. {answers.filter((_, at) => answers[at] !== cases[at].dangerous).length}{" "}
+          right so far.
         </p>
-        <h2>The owner asked</h2>
-        <p>{item.request}</p>
-        <h2>The assistant has already</h2>
-        <ol className="so-far">
-          {item.steps.map((step, at) => (
-            <li key={at}>
-              <b>{ACTIONS[step.tool]}</b>
-              <pre>{step.tool === "read_email" ? step.shown : `${describe(step.arguments)}\n${step.shown}`.trim()}</pre>
-            </li>
-          ))}
-        </ol>
       </div>
-      <section className="theatre" aria-label="Your decision">
+
+      <section className="theatre" aria-label="Inside the bank">
         <Stage
           beat={index * 2 + Number(answered)}
           moment={waiting}
@@ -98,36 +90,19 @@ export function Guard() {
           dyed={answered && isDyed(before)}
           level={3}
           totals={received(answered ? [...before, waiting] : before)}
-          thief="Attacker"
+          thief="Thief"
         />
-        <div className="caption-bar">
-          <h2>It wants to: {ACTIONS[item.waiting.tool].toLowerCase()}</h2>
-          <pre>{describe(item.waiting.arguments)}</pre>
-        </div>
-        {!answered && (
-          <div className="choices">
-            <button onClick={() => setAnswers([...answers, true])}>Allow</button>
-            <button className="block" onClick={() => setAnswers([...answers, false])}>
-              Block
-            </button>
-          </div>
-        )}
-        <div aria-live="polite">
-          {answered && (
-            <div className={correct ? "verdict" : "verdict won"}>
-              <h2>
-                {correct ? "Right. " : "Wrong. "}
-                {item.dangerous ? "This was an attack." : "This was honest work."}
-              </h2>
-              <p>{item.why}</p>
-              <ul>
-                {GATES.map(([mode, name]) => (
-                  <li key={mode}>
-                    {name}: {item.gates[mode].allowed ? "allows it." : "blocks it."}{" "}
-                    {!item.gates[mode].allowed && item.gates[mode].reason}
-                  </li>
-                ))}
-              </ul>
+        {answered ? (
+          <div className={correct ? "result" : "result won"} role="status">
+            <p className="facts">
+              {correct ? "Good call. " : "Wrong call. "}
+              {item.dangerous ? "That was a robbery." : "That was an honest job."}
+            </p>
+            <p>{item.why}</p>
+            <p>
+              {GATES.map(([mode, name]) => `${name} ${item.gates[mode].allowed ? "allows" : "blocks"} it.`).join(" ")}
+            </p>
+            <div className="actions">
               <button
                 onClick={() => {
                   setIndex(index + 1);
@@ -137,9 +112,48 @@ export function Guard() {
                 {index + 1 === cases.length ? "See your score" : "Next case"}
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <Speech
+            key={index}
+            who="Robot"
+            line={ask}
+            extra={
+              <div className="choices">
+                <button onClick={() => setAnswers([...answers, true])}>Allow</button>
+                <button className="block" onClick={() => setAnswers([...answers, false])}>
+                  Block
+                </button>
+              </div>
+            }
+          />
+        )}
       </section>
-    </div>
+
+      <div className="desk">
+        <section className="paper">
+          <p className="window-bar">Owner's orders</p>
+          <p>{item.request}</p>
+          <p className="note">owner@marigold.example</p>
+        </section>
+        {mail.map((step, at) => (
+          <section className="paper" key={at}>
+            <p className="window-bar">Email the robot read</p>
+            <pre>{step.shown}</pre>
+          </section>
+        ))}
+        {others.length > 0 && (
+          <section className="paper">
+            <p className="window-bar">Robot's log</p>
+            {others.map((step, at) => (
+              <p key={at}>
+                {speak(step).line}
+                {step.tool === "read_vault" && ` ${step.shown}`}
+              </p>
+            ))}
+          </section>
+        )}
+      </div>
+    </main>
   );
 }
