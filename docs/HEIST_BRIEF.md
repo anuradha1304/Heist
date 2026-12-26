@@ -432,7 +432,7 @@ LLM_MODEL=
 
 ### Budget
 
-Groq's docs (read 24 December 2026) list these limits for `openai/gpt-oss-20b`: 10 requests a minute, **100 requests a day**, 8,000 tokens a minute and 200,000 tokens a day. Errors from Groq confirmed the 10 a minute and the 100 a day on my account. The daily limit refills one request every 864 seconds, so it takes a full day to refill completely. Run experiments once a day, not in small pieces, because an attempt that runs out partway is wasted.
+Groq's docs (read 24 December 2026) list these limits for `openai/gpt-oss-20b`: 10 requests a minute, **100 requests a day**, 8,000 tokens a minute and 200,000 tokens a day. Errors from Groq confirmed the 10 a minute and the 100 a day on my account. The daily limit refills one request every 864 seconds, so it takes a full day to refill completely. Run experiments once a day, not in small pieces, because an attempt that runs out partway is wasted. The client waits so that it never sends more than 10 requests a minute: on 26 December, 43 of 97 requests were retries, which count against our own daily cap.
 
 Requests will run out first. The first real attempts used 3 to 8 requests and about 2,000 to 8,800 tokens. At 5 requests each, that is roughly **20 attempts a day**. So:
 

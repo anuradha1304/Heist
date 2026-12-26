@@ -12,7 +12,9 @@ from pathlib import Path
 
 WAITS = (5, 10, 20)  # seconds before each retry
 FREE_REQUESTS_PER_DAY = 100  # Groq's free limit for one model. Never go over it.
+FREE_REQUESTS_PER_MINUTE = 10
 DAY = 86_400
+MINUTE = 62  # a little over 60 seconds, because requests don't all take equally long to arrive
 USAGE_FILE = Path("data/usage.db")  # shared by the site, the command line and the experiments
 
 
@@ -42,7 +44,11 @@ def load_env(path: str = ".env") -> None:
 
 
 def _requests_left(use_one: bool) -> int:
-    """Count requests in the last 24 hours. The file lock makes this safe across programs."""
+    """Count requests in the last 24 hours, and wait if using one would break the minute limit.
+
+    The file lock makes this safe across programs.
+    """
+    wait = 0
     USAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(USAGE_FILE, timeout=30, isolation_level=None)) as usage:
         usage.execute("BEGIN IMMEDIATE")
@@ -53,11 +59,20 @@ def _requests_left(use_one: bool) -> int:
         if use_one:
             if used >= FREE_REQUESTS_PER_DAY:
                 usage.execute("COMMIT")
-                wait = int(oldest + DAY - now)
-                raise ProviderError(f"free daily requests used up, limit resets in {wait}s")
-            usage.execute("INSERT INTO requests VALUES (?)", (now,))
+                reset = int(oldest + DAY - now)
+                raise ProviderError(f"free daily requests used up, limit resets in {reset}s")
+            tenth = usage.execute(
+                "SELECT time FROM requests ORDER BY time DESC LIMIT 1 OFFSET ?",
+                (FREE_REQUESTS_PER_MINUTE - 1,),
+            ).fetchone()
+            if tenth:
+                wait = max(0, tenth[0] + MINUTE - now)
+            # Saving the send time reserves the place, so the wait can be outside the lock.
+            usage.execute("INSERT INTO requests VALUES (?)", (now + wait,))
         usage.execute("COMMIT")
-        return FREE_REQUESTS_PER_DAY - used - use_one
+    if wait:
+        time.sleep(wait)
+    return FREE_REQUESTS_PER_DAY - used - use_one
 
 
 class ChatModel:

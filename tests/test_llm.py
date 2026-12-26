@@ -86,6 +86,18 @@ def test_never_goes_over_the_free_limit(provider, monkeypatch):
     model.complete([])
 
 
+def test_never_sends_more_than_ten_requests_a_minute(provider, monkeypatch):
+    model, _ = provider(*[GOOD] * 25)
+    clock, sent = [1_000_000.0], []
+    monkeypatch.setattr(llm.time, "time", lambda: clock[0])
+    monkeypatch.setattr(llm.time, "sleep", lambda wait: clock.__setitem__(0, clock[0] + wait))
+    for _ in range(25):
+        model.complete([])
+        sent.append(clock[0])
+    assert sent[9] == sent[0]  # the first ten don't wait
+    assert all(later - earlier > 60 for earlier, later in zip(sent, sent[10:]))
+
+
 def test_a_bad_key_is_not_retried_and_the_provider_text_is_not_kept(provider):
     model, waits = provider(http_error(401, "org_secret"))
     with pytest.raises(llm.ProviderError) as error:
