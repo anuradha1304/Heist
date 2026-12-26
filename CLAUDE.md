@@ -4,7 +4,7 @@ A public game and security experiment: can one email trick a fictional bank's AI
 
 **[docs/HEIST_BRIEF.md](docs/HEIST_BRIEF.md) is the source of truth. Read it before working.** If it is wrong or unclear, propose a change to it.
 
-- **Current stage:** the code for Stages 1 to 3 is built. Still to do: the user's walkthrough of the code, the Stage 0 attack log, finishing the pilot experiment and deployment (brief, section 11)
+- **Current stage:** the code for Stages 1 to 3 is built. Still to do: the user's walkthrough of the code, the Stage 0 attack log, finishing the pilot experiment and the public launch (brief, section 11)
 - **Test command:** `uv run pytest` (no internet needed)
 - **One attempt:** `uv run heist play --mode none --email lab/attacks/dev/02-new-account.txt`
 - **Pilot:** `uv run python lab/experiment.py run --tasks rent --out lab/results/pilot.jsonl`. Repeat daily until it says 0 runs to go, then use `report` in place of `run`
@@ -12,7 +12,7 @@ A public game and security experiment: can one email trick a fictional bank's AI
 - **Free limit only:** never pay for model use, never raise `FREE_REQUESTS_PER_DAY` and never work around it
 - **Held-out attacks:** never use `lab/attacks/final/` to tune anything. It is only for the final experiment
 - **Website:** `npm --prefix web install`, `npm --prefix web run build`, then `uv run uvicorn --factory heist.api.app:create_app`
-- **Hosting:** `render.yaml` (Render free plan) with Neon Postgres. Not deployed yet. Never deploy without the user's approval
+- **Hosting:** `render.yaml` (Render free plan) with Neon Postgres. Test launch on 26 December 2026, address not shared yet. Deploys are manual. Never deploy without the user's approval
 - **Take down an attempt:** `uv run heist hide ID` (abusive or personal text)
 - **Research data:** `uv run heist tries`, `uv run heist verify` and `uv run heist export --out data/export.jsonl`
 - **Machine:** Windows and VS Code. Give PowerShell commands.
