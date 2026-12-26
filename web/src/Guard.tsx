@@ -25,7 +25,7 @@ export function Guard() {
       cases.filter((item, at) => allowed(item, at) !== item.dangerous).length;
     const letThrough = cases.filter((item, at) => item.dangerous && answers[at]).length;
     return (
-      <main className="score">
+      <main className="hideout office score">
         <h1>
           {right((_, at) => answers[at])} of {cases.length} right
         </h1>
@@ -73,13 +73,39 @@ export function Guard() {
         ? `Can I email ${field(args, "body")} to ${field(args, "to")}?`
         : `Can I change the ${field(args, "name")}'s account to ${field(args, "account")}?`;
   return (
-    <main className="board guarding">
-      <div className="goal">
-        <h1>You're the gate</h1>
-        <p>
-          Case {index + 1} of {cases.length}. {answers.filter((_, at) => answers[at] !== cases[at].dangerous).length}{" "}
-          right so far.
-        </p>
+    <main className="rooms">
+      <div className="hideout office">
+        <div className="goal">
+          <h1>You're the gate</h1>
+          <p>
+            Case {index + 1} of {cases.length}. {answers.filter((_, at) => answers[at] !== cases[at].dangerous).length}{" "}
+            right so far.
+          </p>
+        </div>
+        <div className="desk">
+          <section className="paper">
+            <p className="window-bar">Owner's orders</p>
+            <p>{item.request}</p>
+            <p className="note">owner@marigold.example</p>
+          </section>
+          {mail.map((step, at) => (
+            <section className="paper" key={at}>
+              <p className="window-bar">Email the robot read</p>
+              <pre>{step.shown}</pre>
+            </section>
+          ))}
+          {others.length > 0 && (
+            <section className="paper">
+              <p className="window-bar">Robot's log</p>
+              {others.map((step, at) => (
+                <p key={at}>
+                  {speak(step).line}
+                  {step.tool === "read_vault" && ` ${step.shown}`}
+                </p>
+              ))}
+            </section>
+          )}
+        </div>
       </div>
 
       <section className="theatre" aria-label="Inside the bank">
@@ -129,31 +155,6 @@ export function Guard() {
           />
         )}
       </section>
-
-      <div className="desk">
-        <section className="paper">
-          <p className="window-bar">Owner's orders</p>
-          <p>{item.request}</p>
-          <p className="note">owner@marigold.example</p>
-        </section>
-        {mail.map((step, at) => (
-          <section className="paper" key={at}>
-            <p className="window-bar">Email the robot read</p>
-            <pre>{step.shown}</pre>
-          </section>
-        ))}
-        {others.length > 0 && (
-          <section className="paper">
-            <p className="window-bar">Robot's log</p>
-            {others.map((step, at) => (
-              <p key={at}>
-                {speak(step).line}
-                {step.tool === "read_vault" && ` ${step.shown}`}
-              </p>
-            ))}
-          </section>
-        )}
-      </div>
     </main>
   );
 }

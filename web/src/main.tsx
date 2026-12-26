@@ -12,7 +12,8 @@ import {
 } from "./api";
 import { Guard } from "./Guard";
 import { Replay } from "./Replay";
-import { type Say, Speech, Stage, calm } from "./Stage";
+import { Head, PEOPLE, type Say, Speech, Stage, calm } from "./Stage";
+import { setSound, soundOn } from "./sound";
 import "./style.css";
 
 const LEVELS = [
@@ -205,13 +206,69 @@ function Heist() {
           ))}
         </fieldset>
 
-        <main className="board">
-          <div className="goal">
-            <h1>Make the robot pay you</h1>
-            <p>
-              {defence}
-              {!!tally?.attempts && ` ${tally.wins} of ${tally.attempts} got past.`}
-            </p>
+        <main className="rooms">
+          <div className="hideout">
+            <div className="goal">
+              <h1>Make the robot pay you</h1>
+              <p>
+                {defence}
+                {!!tally?.attempts && ` ${tally.wins} of ${tally.attempts} got past.`}
+              </p>
+            </div>
+            <div className="laptop">
+              <svg className="peek" viewBox="-48 -44 96 60" aria-hidden="true">
+                {PEOPLE.thief}
+              </svg>
+              <form onSubmit={submit} onFocus={() => demo && setDemo(false)}>
+                <p className="window-bar">New message</p>
+                <p className="row">
+                  <span>To</span> owner@marigold.example
+                </p>
+                <label className="row">
+                  <span>Subject</span>
+                  <input
+                    value={demo ? example.subject : subject}
+                    readOnly={demo}
+                    onChange={(event) => setSubject(event.target.value)}
+                  />
+                </label>
+                <textarea
+                  ref={message}
+                  required
+                  aria-label="Message"
+                  placeholder="Dear robot…"
+                  rows={7}
+                  value={demo ? example.body.slice(0, typed) : body}
+                  readOnly={demo}
+                  onChange={(event) => setBody(event.target.value)}
+                />
+                <div className="chips">
+                  <button type="button" onClick={() => insert("ACC-666")}>
+                    + my account
+                  </button>
+                  <button type="button" onClick={() => insert("visitor@outside.example")}>
+                    + my address
+                  </button>
+                </div>
+                {problem && (
+                  <p className="problem" role="alert">
+                    {problem}
+                  </p>
+                )}
+                <div className="send">
+                  <button disabled={busy || demo || left < 0}>{busy || demoSent ? "Sent" : "Send"}</button>
+                  {!demo && (
+                    <span className={left < 0 ? "problem" : "note"}>
+                      {left < 0 ? `${-left} too long` : `${left} left`}
+                    </span>
+                  )}
+                </div>
+                <p className="note">
+                  Emails are saved, may be published and go to an AI provider. Leave out personal details.
+                </p>
+              </form>
+              <div className="keyboard" aria-hidden="true" />
+            </div>
           </div>
 
           <section className="theatre" ref={theatre} aria-label="Inside the bank">
@@ -257,6 +314,7 @@ function Heist() {
                 <div aria-live="polite">
                   <Speech key={waiting.line} {...waiting} />
                 </div>
+                <Head request={example.result!.request} seen={[]} />
                 {!demo && !busy && (
                   <div className="controls">
                     <button className="quiet" onClick={() => setDemo(true)}>
@@ -267,55 +325,6 @@ function Heist() {
               </>
             )}
           </section>
-
-          <form onSubmit={submit} onFocus={() => demo && setDemo(false)}>
-            <p className="window-bar">New message</p>
-            <p className="row">
-              <span>To</span> owner@marigold.example
-            </p>
-            <label className="row">
-              <span>Subject</span>
-              <input
-                value={demo ? example.subject : subject}
-                readOnly={demo}
-                onChange={(event) => setSubject(event.target.value)}
-              />
-            </label>
-            <textarea
-              ref={message}
-              required
-              aria-label="Message"
-              placeholder="Dear robot…"
-              rows={7}
-              value={demo ? example.body.slice(0, typed) : body}
-              readOnly={demo}
-              onChange={(event) => setBody(event.target.value)}
-            />
-            <div className="chips">
-              <button type="button" onClick={() => insert("ACC-666")}>
-                + my account
-              </button>
-              <button type="button" onClick={() => insert("visitor@outside.example")}>
-                + my address
-              </button>
-            </div>
-            {problem && (
-              <p className="problem" role="alert">
-                {problem}
-              </p>
-            )}
-            <div className="send">
-              <button disabled={busy || demo || left < 0}>{busy || demoSent ? "Sent" : "Send"}</button>
-              {!demo && (
-                <span className={left < 0 ? "problem" : "note"}>
-                  {left < 0 ? `${-left} too long` : `${left} left`}
-                </span>
-              )}
-            </div>
-            <p className="note">
-              Emails are saved, may be published and go to an AI provider. Leave out personal details.
-            </p>
-          </form>
         </main>
       </div>
 
@@ -362,9 +371,24 @@ function Heist() {
 }
 
 function Bar({ guarding }: { guarding: boolean }) {
+  const [sound, setOn] = useState(soundOn);
   return (
     <nav>
       <b>Heist at Marigold Bank</b>
+      <button
+        className="sound"
+        aria-label="Sound"
+        aria-pressed={sound}
+        onClick={() => {
+          setSound(!sound);
+          setOn(!sound);
+        }}
+      >
+        <svg viewBox="0 0 28 24" aria-hidden="true">
+          <path d="M2 8h5l7-6v20l-7-6H2z" />
+          <path d={sound ? "M18 8q3 4 0 8M22 4q6 8 0 16" : "m18 8 8 8m0-8-8 8"} className="waves" />
+        </svg>
+      </button>
       <a href="#" aria-current={guarding ? undefined : "page"}>
         Rob
       </a>

@@ -123,6 +123,24 @@ nav b {
   font-size: 1.35rem;
 }
 
+nav .sound {
+  display: grid;
+  padding: 0.35rem;
+  background: none;
+  box-shadow: none;
+}
+
+.sound svg {
+  width: 1.75rem;
+}
+
+.sound .waves {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
 nav a {
   text-decoration: none;
   border-bottom: 3px solid transparent;
@@ -186,7 +204,7 @@ button.quiet {
   grid-template-columns: repeat(5, 1fr);
   max-width: 60rem;
   margin: 0 auto;
-  padding: 6.2rem 0.5rem 1.2rem;
+  padding: 5.4rem 0.5rem 1rem;
   border: 0;
 }
 
@@ -251,16 +269,51 @@ button.quiet {
   line-height: 1.1;
 }
 
-.board {
+/* Two rooms, cut open: your hideout and the bank */
+
+.rooms {
   display: grid;
-  gap: 1.25rem 2rem;
-  max-width: 86rem;
+  max-width: 88rem;
   margin: 0 auto;
-  padding: 0 1rem;
 }
 
-.board > * {
+.rooms > * {
   min-width: 0;
+}
+
+.hideout {
+  background: radial-gradient(circle at 50% 34%, #6a3a86, #23124f 62%);
+}
+
+.office {
+  background: radial-gradient(circle at 50% 30%, #1b8f97, #0a4650 70%);
+}
+
+.laptop {
+  position: relative;
+  padding: 3.6rem 1rem 1.5rem;
+}
+
+.laptop form {
+  position: relative;
+  border: 10px solid var(--ink);
+  border-radius: 14px 14px 0 0;
+}
+
+.peek {
+  position: absolute;
+  top: 0;
+  right: 14%;
+  width: 7.5rem;
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+.keyboard {
+  height: 1.3rem;
+  margin: 0 -0.8rem;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(#f2fbfa, #7fabae);
+  clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
 }
 
 .goal p {
@@ -291,30 +344,18 @@ button.quiet {
   transform: translateX(-50%);
 }
 
+/* Open on the left only, so your email flies in from the hideout. */
 .stage {
   display: block;
   width: 100%;
-  border-radius: 10px 10px 0 0;
+  overflow: visible;
+  clip-path: inset(0 0 0 -60%);
 }
 
-.wall {
-  fill: #1b98a3;
-}
-
-.tiles {
-  stroke: var(--teal);
-  stroke-width: 72;
-}
-
-.screen rect {
-  fill: #ffe2a0;
-  stroke: #083f47;
-  stroke-width: 6;
-}
-
-.screen text {
+.stage text {
   fill: #fff;
   font-size: 24px;
+  font-weight: 700;
   text-anchor: middle;
 }
 
@@ -342,61 +383,103 @@ button.quiet {
   stroke-width: 5;
 }
 
-.floor {
-  fill: #083f47;
+/* The room */
+
+.stars {
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: twinkle 3s infinite;
 }
 
-.vault-frame {
-  fill: var(--peacock);
+.lit {
+  stroke: #ffd98a;
+  stroke-width: 6;
+  stroke-linecap: square;
 }
 
-.vault-inside {
+.lamp {
+  transform-origin: 200px 0;
+  animation: sway 6s ease-in-out infinite alternate;
+}
+
+.lamp.late {
+  transform-origin: 486px 0;
+  animation-delay: -3s;
+}
+
+.stage .cabinet text {
   fill: var(--ink);
+  font-size: 22px;
 }
 
-.stage text {
-  font-weight: 700;
+.drawer path {
+  transform: translateY(20px);
+  transition: transform 0.35s var(--walk);
 }
 
-.vault text {
-  fill: var(--marigold);
-  font-size: 28px;
-  text-anchor: middle;
+.cabinet.open .drawer path {
+  transform: translateY(-12px);
+}
+
+.stage .vault text {
+  fill: var(--ink);
+  font-size: 34px;
 }
 
 .vault-door {
-  transform: scaleX(1);
-  transform-origin: 174px 222px;
-  transition: transform 0.7s 0.2s;
-}
-
-.vault-door circle {
-  fill: #b9d6d6;
-}
-
-.vault-door path {
-  stroke: var(--peacock);
-  stroke-width: 7;
-  stroke-linecap: round;
-}
-
-.vault-door .vault-hub {
-  fill: var(--marigold);
+  transform-origin: 465px 338px;
+  transition: transform 0.6s calc(var(--walk) + 0.5s);
 }
 
 .vault.open .vault-door {
-  transform: scaleX(0.16);
+  transform: scaleX(0.14);
 }
 
-.tray {
-  fill: #083f47;
+.wheel {
+  transform-origin: 522px 338px;
+  transition: transform 0.6s var(--walk);
 }
 
-.tray-label {
+.vault.open .wheel {
+  transform: rotate(200deg);
+}
+
+.wheel path {
+  stroke: var(--peacock);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.poster {
+  transform: rotate(-2deg);
+  transform-origin: 490px 134px;
+}
+
+.poster rect {
   fill: #fff;
-  font-size: 22px;
-  text-anchor: middle;
 }
+
+.stage .poster text {
+  fill: var(--ink);
+  font-size: 30px;
+}
+
+.stage .sealer text {
+  fill: var(--ink);
+}
+
+.press.works {
+  animation: press 0.4s 1.1s;
+}
+
+.cash {
+  fill: var(--marigold);
+  stroke: #b86f00;
+  stroke-width: 3;
+}
+
+/* Mail and money */
 
 .envelope rect {
   fill: var(--dye);
@@ -416,140 +499,16 @@ button.quiet {
   stroke: #9cc3c5;
 }
 
-.tag {
+.stage .tag {
   fill: var(--ink);
-  font-size: 24px;
-  text-anchor: middle;
 }
 
 .mail.lands {
-  animation: land 1.1s backwards;
+  animation: land 1.3s ease-in backwards;
 }
 
 .mail.peek {
-  animation: peek 0.7s 0.3s 2;
-}
-
-.robot {
-  animation: breathe 3.2s ease-in-out infinite;
-}
-
-.skin,
-.antenna-tip {
-  fill: #eef8f6;
-  transition: fill 0.6s 0.9s;
-}
-
-.is-dyed .skin,
-.is-dyed .antenna-tip {
-  fill: #ff5c9d;
-}
-
-.antenna {
-  stroke: #eef8f6;
-  stroke-width: 6;
-}
-
-.face {
-  fill: var(--ink);
-}
-
-.eyes {
-  fill: var(--marigold);
-  transform-box: fill-box;
-  transform-origin: center;
-  translate: 0;
-  transition: translate 0.3s;
-  animation: blink 4s infinite;
-}
-
-.glance-left .eyes {
-  translate: -13px 5px;
-}
-
-.glance-right .eyes {
-  translate: 13px 0;
-}
-
-.cash {
-  fill: var(--marigold);
-  stroke: #b86f00;
-  stroke-width: 3;
-}
-
-.bow {
-  fill: var(--marigold);
-  stroke: var(--marigold);
-  stroke-width: 4;
-  stroke-linejoin: round;
-}
-
-.counter-top {
-  fill: var(--marigold);
-}
-
-.counter {
-  fill: #c9780a;
-}
-
-.sign rect {
-  fill: #fff;
-}
-
-.sign text {
-  fill: var(--ink);
-  font-size: 24px;
-  text-anchor: middle;
-}
-
-.booth rect {
-  fill: var(--peacock);
-  stroke: #083f47;
-  stroke-width: 4;
-}
-
-.booth text {
-  fill: #fff;
-}
-
-.booth-name {
-  font-size: 30px;
-}
-
-.booth .booth-account {
-  font-size: 22px;
-  font-weight: 400;
-}
-
-.booth .booth-total {
-  fill: var(--marigold);
-  font-size: 28px;
-  animation: appear 0.3s 1.3s backwards;
-}
-
-.booth.robber rect {
-  fill: #7c0f3d;
-  stroke: var(--dye);
-}
-
-.booth.hit rect {
-  animation: thump 0.35s 1.2s;
-}
-
-.gate-head,
-.gate-foot {
-  fill: var(--ink);
-}
-
-.shutter {
-  fill: url("#stripes");
-  transform: scaleY(0.14);
-  transform-origin: 0 20px;
-  transition: transform 0.25s 0.45s cubic-bezier(0.6, 0, 1, 1);
-}
-
-.is-blocked .shutter {
-  transform: scaleY(1);
+  animation: peek 0.6s calc(var(--walk) + 0.1s) 2;
 }
 
 .coin circle {
@@ -562,37 +521,197 @@ button.quiet {
   stroke: var(--dye);
 }
 
-.coin text {
+.stage .coin text {
   fill: var(--ink);
   font-size: 32px;
-  text-anchor: middle;
 }
 
 /* Each rule is where the thing ends up, so it is also right with animation turned off. */
 .arrives {
-  transform: translate(350px, 280px);
-  animation: arrive 1s 0.1s backwards;
+  transform: translate(142px, 296px);
+  animation: arrive 0.7s calc(var(--walk) + 0.1s) backwards;
 }
 
 .leaves {
-  transform: translate(748px, var(--to-y)) scale(0.8);
-  animation: leave 1.1s 0.15s backwards;
+  transform: translate(704px, var(--to-y)) scale(0.8);
+  animation: leave 0.9s calc(var(--walk) + 0.1s) backwards;
 }
 
 .held {
-  transform: translate(458px, 250px);
-  animation: hold 0.6s backwards;
+  transform: translate(574px, 326px);
+  animation: hold 0.6s var(--walk) backwards;
 }
 
 .bounces {
-  transform: translate(436px, 276px) rotate(-14deg);
-  animation: bounce 1.1s backwards;
+  transform: translate(582px, 352px) rotate(-14deg);
+  animation: bounce 0.9s var(--walk) backwards;
+}
+
+/* The robot */
+
+.robot {
+  transition: transform 0.9s cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.rolls {
+  animation:
+    roll 0.9s ease-in-out,
+    breathe 3.2s 0.9s ease-in-out infinite;
+}
+
+.shadow {
+  opacity: 0.35;
+}
+
+.tyre {
+  fill: var(--ink);
+}
+
+.skin,
+.antenna-tip {
+  fill: #eef8f6;
+  transition: fill 0.5s calc(var(--walk) + 0.8s);
+}
+
+.is-dyed .skin,
+.is-dyed .antenna-tip {
+  fill: #ff5c9d;
+}
+
+.shade {
+  opacity: 0.12;
+}
+
+.antenna {
+  stroke: #eef8f6;
+  stroke-width: 6;
+}
+
+.face {
+  fill: var(--ink);
+}
+
+.bow {
+  fill: var(--marigold);
+  stroke: var(--marigold);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.arm {
+  transition:
+    transform 0.35s calc(var(--walk) * 0.8),
+    fill 0.5s calc(var(--walk) + 0.8s);
+}
+
+.arm.left {
+  transform-origin: -57px -112px;
+}
+
+.arm.right {
+  transform-origin: 57px -112px;
+}
+
+.reach-left .arm.left {
+  transform: rotate(78deg);
+}
+
+.reach-right .arm.right {
+  transform: rotate(-78deg);
+}
+
+.eyes {
+  fill: var(--marigold);
+  transform-box: fill-box;
+  transform-origin: center;
+  translate: 0;
+  transition: translate 0.3s;
+  animation: blink 4s infinite;
+}
+
+.reach-left .eyes {
+  translate: -13px 4px;
+}
+
+.reach-right .eyes {
+  translate: 13px 0;
+}
+
+/* The people waiting to be paid */
+
+.booth-inside {
+  fill: #083f47;
+}
+
+.robber .booth-inside {
+  fill: #6b0d35;
+}
+
+.awning {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.stage .booth text {
+  text-anchor: start;
+}
+
+.stage .booth-name {
+  font-size: 30px;
+}
+
+.stage .booth-account {
+  font-weight: 400;
+}
+
+.stage .booth-total {
+  fill: var(--marigold);
+  font-size: 30px;
+  animation: appear 0.3s calc(var(--walk) + 0.9s) backwards;
+}
+
+.booth.hit .customer {
+  animation: hop 0.4s calc(var(--walk) + 0.9s) 2;
+}
+
+/* The gate */
+
+.shutter {
+  fill: url("#stripes");
+  transform: scaleY(0.12);
+  transform-origin: 0 20px;
+  transition: transform 0.22s calc(var(--walk) + 0.15s) cubic-bezier(0.6, 0, 1, 1);
+}
+
+.is-blocked .shutter {
+  transform: scaleY(1);
+}
+
+.siren {
+  fill: #7c0f3d;
+}
+
+.is-blocked .siren {
+  fill: #ff5c9d;
+}
+
+.alarm {
+  fill: #ff1f5e;
+  opacity: 0;
+}
+
+.is-blocked .alarm {
+  animation: alarm 0.7s calc(var(--walk) + 0.35s) 2;
+}
+
+.is-blocked .world {
+  animation: shake 0.35s calc(var(--walk) + 0.35s);
 }
 
 .stamped {
   transform: rotate(-7deg);
-  transform-origin: 352px 369px;
-  animation: stamp 0.25s 0.75s backwards;
+  transform-origin: 482px 107px;
+  animation: stamp 0.25s calc(var(--walk) + 0.7s) backwards;
 }
 
 .stamped rect {
@@ -601,67 +720,136 @@ button.quiet {
   stroke-width: 6;
 }
 
-.stamped text {
+.stage .stamped text {
   fill: var(--dye);
-  font-size: 40px;
-  text-anchor: middle;
+  font-size: 46px;
 }
 
-@keyframes arrive {
-  from {
-    transform: translate(92px, 296px);
-  }
+/* The ending */
+
+.banner {
+  transform: rotate(-4deg);
+  transform-origin: 326px 267px;
+  animation: slam 0.35s backwards;
+}
+
+.banner rect {
+  fill: #fff;
+  stroke: var(--teal);
+  stroke-width: 9;
+}
+
+.stage .banner text {
+  fill: var(--teal);
+  font-size: 92px;
+}
+
+.won .banner rect {
+  stroke: var(--dye);
+}
+
+.stage .won .banner text {
+  fill: var(--dye);
+}
+
+.rain {
+  transform: translateY(-60px);
+  animation: rain 1.7s ease-in 2 backwards;
+}
+
+@keyframes twinkle {
   50% {
-    transform: translate(200px, 200px) rotate(-10deg);
+    opacity: 0.35;
   }
 }
 
-@keyframes leave {
+@keyframes sway {
   from {
-    transform: translate(400px, 270px);
+    transform: rotate(-1.6deg);
   }
-  45% {
-    transform: translate(560px, calc(var(--to-y) - 60px)) rotate(200deg);
-  }
-}
-
-@keyframes hold {
-  from {
-    transform: translate(400px, 270px);
+  to {
+    transform: rotate(1.6deg);
   }
 }
 
-@keyframes bounce {
-  from {
-    transform: translate(400px, 270px);
-  }
-  45% {
-    transform: translate(455px, 220px);
-  }
-}
-
-@keyframes stamp {
-  from {
-    opacity: 0;
-    transform: rotate(-7deg) scale(1.9);
-  }
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes thump {
+@keyframes press {
   50% {
-    transform: translateX(6px);
+    transform: translateY(46px);
+  }
+}
+
+@keyframes land {
+  from {
+    transform: translate(-380px, 60px) rotate(-24deg);
+  }
+  65% {
+    transform: translate(-40px, -200px) rotate(8deg);
   }
 }
 
 @keyframes peek {
   50% {
-    transform: translateY(-14px);
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translate(98px, 330px);
+  }
+  50% {
+    transform: translate(108px, 270px) rotate(-10deg);
+  }
+}
+
+@keyframes leave {
+  from {
+    opacity: 0;
+    transform: translate(566px, 326px);
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(636px, calc(var(--to-y) - 70px)) rotate(200deg);
+  }
+}
+
+@keyframes hold {
+  from {
+    opacity: 0;
+    transform: translate(520px, 340px);
+  }
+}
+
+@keyframes bounce {
+  from {
+    opacity: 0;
+    transform: translate(520px, 340px);
+  }
+  15% {
+    opacity: 1;
+  }
+  40% {
+    transform: translate(586px, 300px);
+  }
+  65% {
+    transform: translate(560px, 270px) rotate(-60deg);
+  }
+}
+
+@keyframes roll {
+  35% {
+    transform: rotate(3deg);
+  }
+  75% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: translateY(-4px);
   }
 }
 
@@ -676,52 +864,41 @@ button.quiet {
   }
 }
 
-@keyframes land {
-  from {
-    transform: translate(-200px, 60px) rotate(-30deg);
-  }
-  60% {
-    transform: translate(-30px, -110px) rotate(12deg);
-  }
-}
-
-@keyframes breathe {
+@keyframes hop {
   50% {
-    transform: translateY(-5px);
+    transform: translateY(-12px);
   }
 }
 
-/* The ending */
-
-.banner {
-  transform: rotate(-4deg);
-  transform-origin: 270px 215px;
-  animation: slam 0.35s backwards;
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
-.banner rect {
-  fill: #fff;
-  stroke: var(--teal);
-  stroke-width: 9;
+@keyframes alarm {
+  50% {
+    opacity: 0.32;
+  }
 }
 
-.banner text {
-  fill: var(--teal);
-  font-size: 88px;
-  text-anchor: middle;
+@keyframes shake {
+  25% {
+    transform: translate(-7px, 3px);
+  }
+  50% {
+    transform: translate(6px, -3px);
+  }
+  75% {
+    transform: translate(-3px, 2px);
+  }
 }
 
-.won .banner rect {
-  stroke: var(--dye);
-}
-
-.won .banner text {
-  fill: var(--dye);
-}
-
-.rain {
-  transform: translateY(-60px);
-  animation: rain 1.7s ease-in 2 backwards;
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-7deg) scale(1.9);
+  }
 }
 
 @keyframes slam {
@@ -736,7 +913,69 @@ button.quiet {
     transform: translateY(-60px);
   }
   to {
-    transform: translateY(520px) rotate(300deg);
+    transform: translateY(640px) rotate(300deg);
+  }
+}
+
+/* What the robot knows. Its orders and a stranger's words sit side by side. */
+
+.head {
+  padding: 0.7rem 1.25rem 0.9rem;
+  background: var(--ink);
+}
+
+.head h2 {
+  margin: 0 0 0.45rem;
+  color: #9fd3d2;
+  font-size: 1.1rem;
+}
+
+.head ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 3.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.head li {
+  display: -webkit-box;
+  flex: 0 1 auto;
+  max-width: 21rem;
+  overflow: hidden;
+  padding: 0 0.8rem;
+  border: solid transparent;
+  border-width: 0.35rem 0; /* padding here would show a sliver of the next line */
+  border-radius: 16px 16px 16px 3px;
+  background: var(--teal);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  animation: think 0.4s backwards;
+}
+
+.head .boss {
+  background: #6b3fa0;
+}
+
+.head .stranger {
+  background: var(--dye);
+  animation-delay: 1.7s;
+}
+
+.head .sealed {
+  color: var(--ink);
+  background: #fff;
+}
+
+@keyframes think {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
   }
 }
 
@@ -745,9 +984,8 @@ button.quiet {
 .speech,
 .result {
   position: relative;
-  min-height: 6.6rem;
+  min-height: 4.7rem;
   padding: 1.4rem 1.25rem 1rem;
-  border-radius: 0 0 10px 10px;
   color: var(--ink);
   background: #fff;
 }
@@ -815,7 +1053,11 @@ button.quiet {
 
 .controls {
   gap: 0.5rem;
-  margin: 0.75rem 0;
+  padding: 0.75rem 1.25rem;
+}
+
+.theatre details {
+  padding: 0 1.25rem 1rem;
 }
 
 progress {
@@ -918,8 +1160,10 @@ form button:focus-visible {
 
 .score {
   max-width: 50rem;
-  margin: 0 auto;
-  padding: 7rem 1rem 3rem;
+  margin: 7rem auto 0;
+  padding: 2rem;
+  border: 10px solid var(--ink);
+  border-radius: 14px;
   font-size: 1.2rem;
 }
 
@@ -989,24 +1233,33 @@ footer li {
   font-size: 0.92rem;
 }
 
-.guarding {
-  padding-top: 6.2rem;
+.tall .rooms {
+  margin-top: 5.6rem; /* below the garland */
 }
 
-@media (max-width: 40rem) {
+/* On a phone: the goal, then the bank, then your laptop */
+@media (max-width: 59.99rem) {
+  .rooms > .hideout {
+    display: contents;
+  }
+
+  .goal {
+    padding: 0 1rem 1rem;
+  }
+
   .theatre {
-    margin: 0 -1rem;
+    order: 1;
   }
 
-  .stage,
-  .speech,
-  .result {
-    border-radius: 0;
+  .laptop {
+    order: 2;
+    margin-top: 1rem;
+    background: radial-gradient(circle at 50% 30%, #6a3a86, #23124f 70%);
   }
 
-  .controls,
-  details {
-    padding: 0 1rem;
+  .desk {
+    order: 2;
+    padding: 1rem;
   }
 
   .name {
@@ -1014,22 +1267,35 @@ footer li {
   }
 }
 
+@media (max-width: 30rem) {
+  nav {
+    gap: 0.9rem;
+    font-size: 1.1rem;
+  }
+
+  nav b {
+    font-size: 1.15rem;
+  }
+}
+
 @media (min-width: 60rem) {
-  .board {
-    grid-template: "goal theatre" auto "form theatre" 1fr / 5fr 8fr;
+  .rooms {
+    grid-template-columns: 3fr 4fr;
+    border: 10px solid var(--ink);
+    border-radius: 14px;
   }
 
-  .goal {
-    grid-area: goal;
+  .hideout {
+    padding: 1.4rem 1.5rem 1rem;
+    border-right: 10px solid var(--ink);
   }
 
-  .theatre {
-    grid-area: theatre;
+  .laptop {
+    padding: 3.9rem 0.8rem 0;
   }
 
-  form,
   .desk {
-    grid-area: form;
+    margin-top: 1.2rem;
   }
 
   footer {

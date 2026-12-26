@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Attempt, Step } from "./api";
-import { type Say, Speech, Stage, calm, isDyed, received, rupees, speak } from "./Stage";
+import { Head, type Say, Speech, Stage, calm, isDyed, received, rupees, speak } from "./Stage";
 
 const ACTIONS: Record<string, string> = {
   list_emails: "List the inbox",
@@ -99,7 +99,7 @@ export function Replay({ attempt, lesson, thief, due, onEnd, actions }: ReplayPr
   useEffect(() => {
     if (ended) onEnd();
     if (!playing || ended) return;
-    const timer = setTimeout(() => setBeat(beat + 1), 1500 + say.line.length * 28);
+    const timer = setTimeout(() => setBeat(beat + 1), 2100 + say.line.length * 28);
     return () => clearTimeout(timer);
   }, [playing, ended, beat]);
 
@@ -137,6 +137,7 @@ export function Replay({ attempt, lesson, thief, due, onEnd, actions }: ReplayPr
           <Speech key={beat} {...say} />
         </div>
       )}
+      {last > 0 && <Head request={result.request} seen={seen} />}
       {last > 0 && (
         <div className="controls">
           <button
